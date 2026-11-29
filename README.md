@@ -67,3 +67,7 @@ DSH 原生分叉不会记录父会话 id，所以侧栏里父会话和分叉子�
 - **Client 半区**（`lib/client.js`）：同源拉取谱系，用 CSS `order` 排序、`--dsl-indent` 缩进、行内 `▾/▸` 按钮折叠、「…」菜单注册同级上移/下移。
 - **数据**：`$DSH_HOME/storages/session-lineage/state.json`（`order` 手动顺序 + `collapsed` 折叠状态）。
 - **第三方代码**：未复用其它插件代码（仅借鉴了 `dsh-session-fork-tree` 与 `dsh-session-groups` 的实现思路与踩坑结论）。
+
+## 更新计划
+
+后续优化（v1.0.2）与体验更新（v1.1.0）的详细计划、改动点与验收方式见 [docs/ROADMAP.md](docs/ROADMAP.md)。

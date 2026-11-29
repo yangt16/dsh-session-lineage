@@ -1,0 +1,133 @@
+# dsh-session-lineage 更新指南（v1.0.2 / v1.1）
+
+> 本文是 v1.0.1 之后的更新计划与验收指南。v1.2 的拖拽排序、手动指定父级、跨工作区父级提示**暂不纳入**，等这两版稳定后再议。
+>
+> 基线：`v1.0.1`（npm `latest` = 1.0.1，GitHub Release 带预构建 tarball，awesome-dsh-plugin 收录 PR 另行提交）。
+
+## 发布约定
+
+- 版本号：优化 → patch（1.0.2），体验/新功能 → minor（1.1.0）；
+- 每次发布：改 `package.json` 版本 + 写 `CHANGELOG.md` → 提交 → 打 tag `vX.Y.Z` → 推 tag → GitHub Release（附 `pnpm pack` 出的 tarball）→ npm 发布；
+- npm 发布方式：优先 **GitHub Actions Trusted Publisher**（v1.1 搭建后）；在此之前用一次性 token/OTP，发布完立即 revoke；
+- 发布前确认 `registry.npmjs.org/<name>` 的 `dist-tags.latest` 指向新版本且 `dist.tarball` 可下载，再算发布完成；
+- 发新版本后同步 awesome 条目的可选字段：`tarball:` 指向新 Release 附件（或删掉该字段让市场走 npm/GitHub）；npm 映射自动采集，无需改条目。
+
+---
+
+## v1.0.2 —— 纯优化（无新功能，先做）
+
+目标：去掉日常使用中的无用开销和一处陈旧缓存导致的显示边界，行为与视觉保持现状。
+
+### 1. 观察范围收窄（client）
+
+- **现状**：`observe()` 启动时若 `[role="tree"]` 尚未挂载，会 fallback 到 `document.body` 且不再切换；聊天流式输出等 body 变化会持续触发 150ms 防抖的 `applyAll`。
+- **改动**：`applyAll` 里检测当前 observer 根不是侧栏 tree 时，断开并重挂到 `[role="tree"]`；observer 只观察 tree 子树。
+- **验收**：打开会话让模型流式输出，Console 里（临时计数）`applyAll` 次数应只在侧栏变化时增加；侧栏排序/折叠/菜单行为不变。
+- **风险**：低。若 tree 元素被 React 整体替换，需在 `applyAll` 中重新识别（每轮检查一次即可）。
+
+### 2. 陈旧缓存刷新（client）
+
+- **现状**：`trees` 缓存只在「DOM 出现缓存树没有的 session」时重拉；父会话被归档/删除/移出工作区后，子会话可能继续按旧深度缩进（出现没有父行的悬空缩进）。
+- **改动**：
+  - MutationObserver 记录里若 `removedNodes` 含 session 行，则对其所属工作区 `refetchWorkspace()`（沿用现有去抖/去重）；
+  - 兜底：`visibilitychange` 回到前台或窗口 focus 时，对已挂载工作区做一次节流刷新（例如 60s 内最多一次）。
+- **验收**：
+  1. 展开多层工作区，把父会话归档 → 子会话回到根层，不悬空缩进；
+  2. 把父会话移到别的工区 → 旧工区子会话变根；
+  3. 折叠/展开会话只改变可见性，不引起重复请求风暴（Console/Network 观察）。
+- **风险**：中。移除节点也发生在折叠、切工区时，需限定「移除的节点里确实有 `data-row-key^="session:"`」才刷新，并保留现有 `refetching` 去重。
+
+### 3. 指纹复用（host）
+
+- **现状**：`LineageIndex.#ensure()` 在 live 会话 `seq` 变化时重算整段前缀哈希（`snapshotEvents()` + `prefixHashes`）。
+- **改动**：缓存里已有 entry 且 `header.isSeeded / inheritedEventCount / createdAt` 未变时，只更新 `eventCount`（live 的 `seq`），不重算哈希——前缀在会话创建后不可变。
+- **验收**：`node --test` 通过；`/api/session-lineage?debug=1` 的 `n`/`eventCount` 与实际一致；连续对话后请求耗时不变差。
+- **风险**：低。前提是「前缀不可变」成立（已验证：fork 只复制前缀，不修改）。
+
+### 4. i18n 文案（client）
+
+- **现状**：菜单项「同级上移/下移」、折叠按钮 `aria-label`、`aria-expanded` 说明均为硬编码中文。
+- **改动**：按界面语言（`document.documentElement.lang` 或 DSH 语言设置）提供中/英文案；英文：`Move up` / `Move down` / `Expand branch` / `Collapse branch`。
+- **验收**：中文界面文案不变；英文界面菜单与 aria 显示英文；不影响 `contextMenus` 的 id 与顺序。
+- **风险**：低。文案表放 client 内常量即可，不需要动 host locale。
+
+### 5. 样式写入 diff（client）
+
+- **现状**：每轮 `applyAll` 无条件写 `order` / `display` / `--dsl-indent` / `--dsl-depth`。
+- **改动**：写入前比较当前值，相同则跳过（`wrapper.style.order !== value` 等）。
+- **验收**：视觉与现在完全一致；临时计数显示重复 apply 的样式写入减少。
+- **风险**：低。
+
+### 6. 状态修剪（client，可选）
+
+- **改动**：加载 `state.json` 后，把不属于任何已缓存树的 `order`/`collapsed` 条目清掉后再保存（防长年累积）。
+- **验收**：删除不存在的 session 后状态文件仍可正常加载；不影响现有顺序。
+- **风险**：低。注意别在树未加载完时误删——只在至少一个工作区树加载成功后才修剪。
+
+**v1.0.2 发布清单**：改版本 1.0.2 → CHANGELOG → 单测 11+ 通过 → 提交推送 → tag `v1.0.2` → Release + tarball → npm 发布（1.0.2，顺带同步 README 里的 `dsh-synapse` 名称到 npm 页面）→ 同步 awesome 条目 `tarball:`（如需要）。
+
+---
+
+## v1.1.0 —— 体验向
+
+目标：补齐日常最常想要的几个小交互，并把发布流程自动化。
+
+### 1. 子分支数量徽标
+
+- **内容**：有子分支的会话行在折叠按钮旁显示直接子数（如 `▸ 3`），让用户不展开也能感知分支规模。
+- **改动**：`applySection` 里给有子行的 `dsl-toggle` 补一个计数节点（或把数字并入按钮文本）；CSS 控制弱化颜色。
+- **注意**：不占额外行宽、长标题截断不回归；占位块（无子行）不加计数。
+- **验收**：单/多子分支显示正确；折叠后计数保留；同级对齐不受影响。
+
+### 2. 菜单「移到最前 / 移到最后」
+
+- **内容**：在「同级上移/下移」基础上增加两个 action（`lineage.move-first` / `lineage.move-last`），写入同一份 `state.order[parentKey]`。
+- **改动**：`siblingActions()` 增加两条；首尾时对应禁用。
+- **验收**：多子分支下点「移到最前/最后」顺序正确并持久化；首尾禁用状态正确。
+
+### 3. 菜单「打开父会话」
+
+- **内容**：右键/「…」菜单里增加「打开父会话」，直接跳到父会话（没有父级时禁用）。
+- **改动**：需要在 client 侧调用 DSH 的打开会话入口（`ctx.inject` 的 session/workspace 控制器或路由）；**先调研官方 client API**（`dsh-api-session-controller` / `dsh-client-ui-conversation` 暴露的方法），再决定用菜单 action 还是 `contextMenus` 的 `run`。
+- **验收**：有父级时点击打开父会话；根会话该 action 禁用；打开后侧栏状态正常。
+- **风险**：中。依赖官方 client API，若没有公开入口则降级为「复制父会话标题/ID」或暂缓。
+
+### 4. 英文 README（`README.en.md`）
+
+- **内容**：README 顶部切换中英；英文版覆盖功能、安装（npm/GitHub tarball）、使用、限制、卸载、实现摘要。
+- **验收**：两个 README 内容一致；市场详情页与 GitHub 首页显示正常。
+
+### 5. host 指纹磁盘缓存
+
+- **内容**：`LineageIndex` 把指纹持久化到 `$DSH_HOME/storages/session-lineage/fingerprints.json`，重启后直接加载，冷会话不再重解码。
+- **实现要点**：
+  - 键：sessionId；值：`{ createdAt, n, eventCount, hashes }`；
+  - `hashes` 用 base64 存 `Uint32Array`（4 字节紧凑），上限 `HASH_CAP`；文件设上限（如 2 MiB），超限按最近使用裁剪；
+  - 失效：sessionId 不存在 / `createdAt` 不匹配 / 哈希长度 < `n` 时重读；写盘防抖；损坏时静默重建。
+- **验收**：重启 DSH 后首次打开侧栏，树在 1 秒内出现；删除缓存文件后行为与现在一致；单测覆盖序列化/反序列化。
+
+### 6. GitHub Actions CI + 自动发布
+
+- **内容**：
+  - `.github/workflows/ci.yml`：push/PR 跑 `node --test`、`node --check`（用仓库内声明版本的 Node）；
+  - `.github/workflows/publish.yml`：推送 `v*` tag 时跑测试 → `pnpm pack` → 上传 Release 资产 → 用 **npm Trusted Publisher（OIDC）** 发布（不再需要长期 token）。
+- **外部配置**：npm 包设置页配置 Trusted Publisher（仓库 `yangt16/dsh-session-lineage`、workflow 文件名、环境名）；GitHub 仓库开启 Actions 写权限。
+- **验收**：打一个测试 tag 能自动跑通（先 dry-run 或 prerelease）；发布后 npm `latest` 更新、Release 有 tarball。
+- **风险**：中。npm 对 OIDC 发布有版本要求（npm ≥ 11.5），需确认 Actions 环境 npm 版本；首次失败需人工核对配置。
+
+**v1.1.0 发布清单**：以上功能完成 → 版本 1.1.0 → CHANGELOG → 单测/手动验收 → tag `v1.1.0` → Release + tarball → 自动或手动 npm 发布 → 更新 awesome 条目 `tarball:`。
+
+---
+
+## 暂不做（v1.2 再议）
+
+- 拖拽排序（DSH 原生拖拽只改 `workspace.sessionIds`，与插件 CSS order 冲突；要做需先设计"采纳原生顺序"的交互，且跨父级拖拽会被树结构纠正）；
+- 手动指定父级（覆盖推断结果）；
+- 跨工作区父级提示/连线。
+
+## 验收记录
+
+| 版本 | 日期 | 结果 |
+|---|---|---|
+| v1.0.2 | 待发 | — |
+| v1.1.0 | 待发 | — |
