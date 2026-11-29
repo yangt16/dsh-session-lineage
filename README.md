@@ -32,9 +32,9 @@ DSH 原生分叉不会记录父会话 id，所以侧栏里父会话和分叉子�
 
 - **从 GitHub Release 安装**（不依赖 npm）：
   ```
-  dsh plugin --profile desktop add https://github.com/yangt16/dsh-session-lineage/releases/download/v1.1.0/dsh-session-lineage-1.1.0.tgz
+  dsh plugin --profile desktop add https://github.com/yangt16/dsh-session-lineage/releases/download/v1.1.1/dsh-session-lineage-1.1.1.tgz
   ```
-- **从 npm 安装**（发布后可用）：`dsh plugin --profile desktop add dsh-session-lineage@1.1.0`
+- **从 npm 安装**（发布后可用）：`dsh plugin --profile desktop add dsh-session-lineage@1.1.1`
 - 本地开发：通过插件管理器指向本仓库目录安装（`install_bundle`），或在 **Plugins** 页选择本目录；
 - 安装后刷新一次页面（client 半区需要重新引导）；
 - 停用/重新启用 bundle 可重载宿主半区；修改 `lib/client.js` 后刷新页面即可生效。
