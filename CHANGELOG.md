@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 — 2026-11-29
+
+发布准备（无功能变更）：
+
+- 新增 `icon.svg`（36×36 透明树形图标），导出 `./icon`；
+- `package.json` 补 `keywords`（dsh-plugin / dsh-bundle / deepseek-harness 等）、`repository` / `homepage` / `bugs` / `author` / `license: MIT`，新增 `LICENSE`；
+- README 增加效果截图与「与 synapse（非线性会话地图）的关系」说明，写明三种分叉入口都支持；
+- 移除 `private`，准备发布到 npm。
+
 ## 1.0.0 — 2026-11-29
 
 首个正式版本。把 DSH 侧栏里分叉出来的会话缩进到父会话下面，只改显示、不写会话数据。

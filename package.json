@@ -1,7 +1,6 @@
 {
   "name": "dsh-session-lineage",
-  "version": "1.0.0",
-  "private": true,
+  "version": "1.0.1",
   "description": "DSH sidebar session lineage: indent forked sessions under their parent, with collapsible branches and sibling ordering.",
   "type": "module",
   "main": "lib/index.js",
@@ -19,6 +18,7 @@
     "package.json",
     "README.md",
     "CHANGELOG.md",
+    "LICENSE",
     "icon.svg",
     "docs"
   ],
@@ -33,6 +33,16 @@
     "sidebar",
     "lineage"
   ],
+  "author": "yangt16",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yangt16/dsh-session-lineage.git"
+  },
+  "homepage": "https://github.com/yangt16/dsh-session-lineage#readme",
+  "bugs": {
+    "url": "https://github.com/yangt16/dsh-session-lineage/issues"
+  },
   "dsh": {
     "engines": {
       "dsh": ">=0.2.2-rc.1 <0.3.0"
