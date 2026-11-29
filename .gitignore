@@ -8,3 +8,6 @@ Thumbs.db
 _research/
 _dev_*
 _tmp_*
+
+# pack artifacts
+*.tgz
