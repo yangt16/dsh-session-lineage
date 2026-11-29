@@ -7,7 +7,7 @@ v1.1 = 按 DSH 0.2.2-rc.5 官方源码核对后修订；v1.2 = 阶段 0/1 实测
 
 ## 一句话
 
-侧栏里按「分叉父子关系」自动缩进：父级不靠任何插件记录，而是从会话日志的继承前缀反推——**不管从哪个入口分叉**（消息工具栏的分叉、synapse 的分支、Ctrl+Alt+F），都会自动识别。
+侧栏里按「分叉父子关系」自动缩进：父级不靠任何插件记录，而是从会话日志的继承前缀反推——**不管从哪个入口分叉**（消息工具栏的分叉、dsh-synapse 的分支、Ctrl+Alt+F），都会自动识别。
 
 ## 目标 / 非目标
 
@@ -36,7 +36,7 @@ v1.1 = 按 DSH 0.2.2-rc.5 官方源码核对后修订；v1.2 = 阶段 0/1 实测
 | live 会话 | `ctx.sessions.get(id)` → `{ header, inheritedEventCount, snapshotEvents(from,to) }`；header 含 `createdAt / cwd / isSeeded / origin / parentSession` | live 直接读，零 IO |
 | 冷会话 | `ctx.sessionQuery.observeSession(id, { projectionMode: 'none' })` → `{ header, inheritedEventCount, events, [Symbol.dispose] }`；冷会话会**整篇**解码；官方**没有**按 seq 读前缀的 API（只有 `readEvent` 的单点前后窗口）；不 dispose 会 pin 住它容量 5 的 LRU | 冷会话整篇加载一次，插件只留前缀指纹；**不直读日志**（`session.v4.jsonl.zstd` 是多帧拼接，Node 自带 zstd 只解第一帧，已实测） |
 | 继承长度 N | `inheritedEventCount` 由服务直接给（DSH 扫描日志时由最后一个 `data.inherited === true` 的 `session/end-seed` 事件推出）；`seedLength` 不是合法的 header 字段 | 直接取 N，**不需要**自己从 end-seed 推导；自检 `events[N]` 是 inherited 标记即可 |
-| 父级证据 | 原生分叉（含 synapse 分支，走 `ctx.sessions.fork`）的 meta 只有 `cwd / isSeeded / agentPreset`，**不写 parentSession**；subagent 会话会写 `parentSession` + `origin: 'subagent'`，官方客户端已给这类会话做原生缩进 | 普通分叉必须靠前缀反推；`origin === 'subagent'` 或已有 `parentSession` 的会话**整体排除**（不当子、也不当候选父） |
+| 父级证据 | 原生分叉（含 dsh-synapse 分支，走 `ctx.sessions.fork`）的 meta 只有 `cwd / isSeeded / agentPreset`，**不写 parentSession**；subagent 会话会写 `parentSession` + `origin: 'subagent'`，官方客户端已给这类会话做原生缩进 | 普通分叉必须靠前缀反推；`origin === 'subagent'` 或已有 `parentSession` 的会话**整体排除**（不当子、也不当候选父） |
 | 接口通道 | `ctx.connection.fetch.register({ path: '/api/<name>', methods, requestBody: 'buffered', fetch })`：`/api` 下 exact 路由，owner-only 自动认证（未认证由 DSH 回 401/403）；另有 `ctx.connection.rpc.handle(channel, handler)` | 阶段 1 用前者，省掉手写认证与 RPC 信封；浏览器侧同源 `fetch` 即可（自动带 cookie） |
 | 数据目录 | `$DSH_HOME/storages/<name>/` 是 DSH 存储后端根（`dsh-session-tree/state.json` 是先例） | state 放 `$DSH_HOME/storages/session-lineage/state.json` |
 | 插件重载 | host 代码改动需重新加载插件：停用/启用 bundle 或重启 DSH | 阶段 1 第一步就要确认这条重载路径 |
@@ -55,7 +55,7 @@ v1.1 = 按 DSH 0.2.2-rc.5 官方源码核对后修订；v1.2 = 阶段 0/1 实测
 
 - 缓存：前缀和 N 在会话创建后**不可变**，所以按 `sessionId` 缓存「header + N + 前缀累计哈希」即可；live 会话只按事件数增量补齐。不需要按“更新时间”失效。
 - 事件读取在 host 侧：live 用 `snapshotEvents()`，冷会话用 `sessionQuery.observeSession` 并释放租约；**不直读会话日志**。
-- **不读 synapse 的数据、不依赖任何其它插件**：synapse 换掉、升级、重装都不影响本插件。
+- **不读 dsh-synapse 的数据、不依赖任何其它插件**：dsh-synapse 换掉、升级、重装都不影响本插件。
 - 已验证的样例（现有五个分支）：AES流程←讲解(180)、ECB←讲解(208)、CBC←AES流程(205)、CTR←AES流程(324)、GCM←AES流程(324)，全部与日志一致。
 
 ## 架构（细案）
@@ -178,7 +178,7 @@ dsh-session-lineage/
 
 - **dsh-session-groups**：也在同一区域用 CSS `order` 排同一批行 → 两者打架。已决定：**停用 session-groups**（2026-11-29 已停用，分组数据保留、可随时恢复），由 lineage 接管缩进。
 - **dsh-session-fork-tree**：同类功能、不同数据源（它读 `parentSessionId`，普通分叉为 null；我们读日志前缀），不建议同时装；其客户端代码属改造档，不搬（见「可复用」）。
-- **synapse**：可以继续用它看地图，但本插件不读它的数据。注意 synapse 自己的地图里可能出现同一会话两行（它按全局 `dshSessionId` 找 thread，会话换工作区后旧 thread 残留），那是 synapse 的同步问题，与本插件无关。
+- **dsh-synapse**：可以继续用它看地图，但本插件不读它的数据。注意 dsh-synapse 自己的地图里可能出现同一会话两行（它按全局 `dshSessionId` 找 thread，会话换工作区后旧 thread 残留），那是 dsh-synapse 的同步问题，与本插件无关。
 
 ## 兼容与风险
 
@@ -225,7 +225,7 @@ dsh-session-lineage/
 
 - 计安_20261104：讲解 → AES流程 → ECB/CBC/CTR/GCM 自动缩进，全程无手动步骤；
 - `debug=1` 接口输出与已知五组父子关系、N 完全一致；
-- 三种入口（工具栏分叉 / synapse 分支 / Ctrl+Alt+F）各建一个测试分支，都能在数秒内归位；
+- 三种入口（工具栏分叉 / dsh-synapse 分支 / Ctrl+Alt+F）各建一个测试分支，都能在数秒内归位；
 - 同一父下多支：默认按创建时间；菜单上移/下移后刷新仍保持；新建分支默认排在末尾；
 - 有子分支的父行可 ▾/▸ 折叠、展开；折叠只隐藏显示，不影响会话搜索/打开；
 - 无父级/歧义时不缩进、不报错；

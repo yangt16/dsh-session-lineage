@@ -6,7 +6,7 @@
 
 - 新增 `icon.svg`（36×36 透明树形图标），导出 `./icon`；
 - `package.json` 补 `keywords`（dsh-plugin / dsh-bundle / deepseek-harness 等）、`repository` / `homepage` / `bugs` / `author` / `license: MIT`，新增 `LICENSE`；
-- README 增加效果截图与「与 synapse（非线性会话地图）的关系」说明，写明三种分叉入口都支持；
+- README 增加效果截图与「与 dsh-synapse（非线性会话地图）的关系」说明，写明三种分叉入口都支持；
 - 移除 `private`，准备发布到 npm。
 
 ## 1.0.0 — 2026-11-29
@@ -15,7 +15,7 @@
 
 ### 功能
 
-- **自动推断父子**：不读 DSH 父级字段（普通分叉没有），而是比较会话日志开头的继承前缀（`isSeeded` + `inheritedEventCount` + 前缀哈希）；三种分叉入口——工具栏「分叉」、`Ctrl+Alt+F`、**synapse（非线性会话地图）的「分支」**——都能识别，且不读 synapse 数据，可与它共存/共存拆卸；
+- **自动推断父子**：不读 DSH 父级字段（普通分叉没有），而是比较会话日志开头的继承前缀（`isSeeded` + `inheritedEventCount` + 前缀哈希）；三种分叉入口——工具栏「分叉」、`Ctrl+Alt+F`、**dsh-synapse（非线性会话地图）的「分支」**——都能识别，且不读 dsh-synapse 数据，可与它共存/共存拆卸；
 - **排序 + 缩进**：同一工作区内父在前、子树连续；同级默认按创建时间升序（新分支在末尾）；按深度缩进并画层级导轨；
 - **折叠 / 展开**：有子分支的行显示 `▾/▸`，默认全部展开，状态持久化（刷新恢复），只隐藏显示；
 - **同级手动排序**：会话「…」/右键菜单里的「同级上移 / 同级下移」，顺序持久化；
