@@ -232,6 +232,8 @@ test('normalizeState keeps shape and drops junk', () => {
     version: 1,
     order: { 'parent-a': ['child-b', 'child-c'] },
     collapsed: ['session-x'],
+    display: { numbers: true },
   })
   assert.deepEqual(normalizeState(undefined), emptyState())
+  assert.equal(normalizeState({ display: { numbers: false } }).display.numbers, false)
 })
