@@ -1,8 +1,9 @@
 # dsh-session-lineage 需求文档（按阶段）
 
-- 版本：v1.2（2026-11-29 阶段 1 实现并验收后回填）
+- 版本：v1.3（2026-11-29 阶段 2 契约调研后定稿；阶段 1 已交付）
 - 关联方案：`PLAN.md`（总体方案，本文件只拆阶段与验收）
-- 状态：**阶段 0 / 阶段 1 已完成（2026-11-29）**；阶段 2 待开始
+- 状态：**阶段 0 / 阶段 1 已完成（2026-11-29）；阶段 2（Client）契约调研完成、实现方案定稿，未开工**
+- v1.3 修订：回填 R0.3（fork-tree 属改造档、数据源对普通分叉为空、不搬代码）与 R0.4（侧栏 DOM 事实契约、HoverCard wrapper、官方缩进变量）；阶段 2 细化为可直接实现的设计（自写 `lib/client.js` ~350–450 行、`contextMenus` 菜单、折叠按钮 DOM 注入、5 步实现顺序、验收要点），新增 R2.8 client 打包；阶段 3 相应简化。
 - v1.2 回填：阶段 0 实测结论（22 成员首次全量 785ms、五分支 N 与父级、重载方式）已记入 `PLAN.md`「阶段 0 / 1 实测结论」；R1.1–R1.8 全部通过，其中 `/api` 正向响应留到阶段 2 用真实浏览器确认。
 - v1.1 修订要点：冷会话读事件改 `sessionQuery.observeSession`（不直读日志）；继承长度 N 直接取 `inheritedEventCount`（删掉从 `session/end-seed` 推导）；接口改 `connection.fetch.register` + `/api/session-lineage`（认证由 DSH 自动处理）；state 改到 `$DSH_HOME/storages/session-lineage/`；推断排除 subagent 会话；缓存改为按 sessionId 的前缀指纹；新增阶段 1 文件拆分与实现顺序。
 
@@ -33,8 +34,8 @@ DSH 原生分叉不记录父会话，侧栏会话平铺。本插件在**只改�
 |---|---|---|
 | 阶段 0 | 预研与验证（动手前，随阶段 1 前两步合并执行） | 实测结论回填本文件与 `PLAN.md` |
 | 阶段 1 | Host：谱系推断与接口 | `lib/index.js`、`lib/trail.js`、`lib/lineage.js`、`lib/state-store.js` 可运行 |
-| 阶段 2 | Client：侧栏渲染 | `lib/client.js` 可运行 |
-| 阶段 3 | 打包、安装、联调 | 可安装的 bundle（此时补 client 字段） |
+| 阶段 2 | Client：侧栏渲染 | `lib/client.js` 可运行 + `package.json` client 字段 |
+| 阶段 3 | 打包、安装、联调 | 可安装的 bundle（联调 + 共存 + 卸载验证） |
 | 阶段 4 | 文档与收尾 | `README.md`、卸载验证 |
 
 阶段 0 不通过时，先更新 `PLAN.md` 再进入阶段 1。
@@ -52,14 +53,20 @@ DSH 原生分叉不记录父会话，侧栏会话平铺。本插件在**只改�
 - 确认 N = 会话的 `inheritedEventCount`（服务直接给，无需从 `session/end-seed` 推导）；
 - 用五分支核对：N 分别为 180 / 208 / 205 / 324 / 324，且每个子会话 `events[N]?.type === 'session/end-seed' && data.inherited === true`。
 
-**R0.3 fork-tree 客户端复用评估**（阶段 2 前）
-- 读 `dsh-session-fork-tree` 的 `client.js`，确认排序/缩进/折叠/观察器能否只换数据源复用；连线不启用。
+**R0.3 fork-tree 客户端复用评估（2026-11-29 已完成）**
+- `dsh-session-fork-tree@0.9.34`（MIT，`Copyright (c) 2026 DSH Jack`）客户端可复用但属**改造档**（≈700–850 行、1.5–2 人日，需保留版权声明）；
+- 其数据源 `SessionSummary.parentSessionId` 在普通分叉上为空（探针实测：全库 439 个会话里 200 个有父级、全部 `origin=subagent`；计安五分支全为 `null`）→ 它解决不了普通分叉的缩进；
+- 结论：**不搬代码**，用官方新钩子自写，只借鉴其踩坑结论（wrapper 才是 flex item、按钮 `stopPropagation`、按容器观察、React 重渲染后重挂按钮）。
 
-**R0.4 工作区 id 的 DOM 读取**（阶段 2 前）
-- 确认 `data-row-key="workspace:<id>"` / `data-row-key="session:<id>"` 在「按工作区」「工作区树」两种视图都稳定。
+**R0.4 侧栏 DOM 与工作区 id 读取（2026-11-29 已完成）**
+- `[data-row-key="workspace:<id>"]` / `session:<id>` / `overflow:<key>` 是官方 React row key 的事实契约（另有 `role="tree"` / `role="group"` / 行 `aria-expanded`）；
+- 会话行被 HoverCard `<span>` 包裹 → `order`/隐藏必须打 wrapper；工作区 section = 头行 wrapper 的父级；section 直接子元素需逐个设 `order`（漏设会错乱）；
+- 官方缩进变量 `--dsh-workspace-indent` 存在，但阶段 2 用自有 `--dsl-indent` 避免与嵌套工作区冲突；
+- 每工作区默认只渲染 5 行（其余在"显示更多"后、不在 DOM）。
 
 **阶段 0 验收**
 - R0.1 / R0.2 的实测数据（五分支 N + 首次加载耗时）回填本文件与 `PLAN.md`；**已于 2026-11-29 完成**（结论见 `PLAN.md`「阶段 0 / 1 实测结论」：22 成员首次全量 785ms、二次 0ms；五分支 N=180/208/205/324/324 与父级全部一致）；
+- R0.3 / R0.4 结论已回填（见上）→ 阶段 2 方案定稿；
 - 任何一项与 PLAN 冲突 → 先改 PLAN 再继续（无冲突）。
 
 ## 5. 阶段 1：Host（谱系推断与接口）
@@ -147,53 +154,87 @@ dsh-session-lineage/
 
 ## 6. 阶段 2：Client（侧栏渲染）
 
+> 实现前提（2026-11-29 契约调研）：自写 `lib/client.js`（≈350–450 行），不搬 fork-tree 代码；不改 host 半区。
+
+### 6.1 文件与打包
+
+- `lib/client.js`：`window.__ModuleLoader__.load({ id: 'dsh-session-lineage', factory(require) {...} })`，factory 返回 `{ inject: ['slots'], apply(ctx) }`；
+- 只 `require('react')`（平台种子；如果走纯 DOM 菜单则不需要 React）；
+- 阶段 2 结尾在 `package.json` 补 `exports["./client"]` 与 `dsh.client: { platform: 'web', immediately: true }`（两者必须同时加，否则 DSH 激活报错）；
+- 开发期改 `lib/client.js` 走 HMR（存盘即热替换），不用重启 DSH。
+
+### 6.2 实现顺序（每步可独立验证）
+
+1. **骨架 + 真实接口**：client 字段、`window.__ModuleLoader__` 入口、同源 `fetch` 拉谱系（先 `console.info` 输出）→ 顺带验证阶段 1 遗留的 `/api` 正向响应。
+2. **排序 + 缩进**（只读）：计安_20261104 侧栏出现自动缩进。
+3. **折叠**：按钮、默认展开、只隐藏、state 持久化。
+4. **同级上移/下移菜单** + `state.json` 持久化。
+5. **静默降级 + 卸载还原 + 边界**（"显示更多"/树模式/搜索视图）。
+
 **R2.1 行与工作区识别**
-- 通过官方槽位拿行 `sessionId`；`data-row-key="session:<id>"` 定位；
-- 从 `data-row-key="workspace:<id>"` 拿工作区 id；
-- 验收：在「按工作区」「工作区树」两种视图都能拿到。
+- 列表根 `[role="tree"]`；工作区 section = 头行 wrapper 的父级；
+- 会话行 `[data-row-key="session:<id>"]`，并按「行的祖先 section 是否就是本 section」过滤（树模式下嵌套工作区的行不串组）；
+- 工作区 id 从 section 内 `[data-row-key^="workspace:"]` 取（空 id 的未分组桶跳过）；
+- 行/隐藏/排序都作用在行的 **wrapper**（行被 HoverCard `<span>` 包裹），不是行本身；
+- 验收：「按工作区」「工作区树」两种视图都能定位；找不到结构时跳过不报错。
 
 **R2.2 谱系拉取与刷新**
-- 对可见工作区请求一次谱系：同源 `fetch('/api/session-lineage?workspaceId=…')`（`/api` 路由自动带 cookie 认证，不需要 `connection.rpc` 信封）；
-- `MutationObserver` 防抖 + 工作区切换时刷新；
-- 拉取失败不改变现有显示；
-- 验收：新建分支后数秒内出现在正确位置。
+- 同源 `fetch('/api/session-lineage?workspaceId=…', { credentials: 'same-origin' })`（自动带 Cookie，不用 `connection.rpc`）；按工作区缓存；
+- DOM 出现缓存中没有的 sessionId（新分叉）→ 防抖 500ms 重拉；
+- `MutationObserver` 观察 `[role="tree"]`（拿不到退 `body`）`childList+subtree`，150ms 防抖 + `applying` 重入保护；section 被 React 整段替换时重建并回滚旧样式；
+- 拉取失败不改变现有显示，只 console.warn；
+- 验收：新建分支后数秒内出现在正确位置；接口失败时页面保持原样。
 
 **R2.3 排序**
-- 优先级：`state.json` 的手动顺序 → 默认按 `createdAt` → 原生顺序；
-- 仅在同一工作区节内用 CSS `order` 重排；子树连续（先序）；
-- 验收：父行在前、子树连续；不搬 DOM、不改 DOM 结构。
+- 兄弟排序优先级：`state.order`（根组用哨兵键 `'root'`）→ `createdAt` 升序 → 原生 DOM 顺序；
+- 子树连续（先序 DFS 压平成 `[row, depth]`）；
+- 只写 section 直接子元素 wrapper 的 `style.order`：头行 `0`、嵌套 `role=group` 容器 `1`、会话行 `10+i`、`overflow:` 行 `100000`；**不搬 DOM、不删行**；
+- 只处理已挂载行（每工作区默认 5 行，其余在"显示更多"后；用户展开后由 observer 补应用）；
+- 验收：父行在前、子树连续；原生行顺序（刷新/disable 后）不变。
 
 **R2.4 缩进**
-- 按深度加 `padding-left`；**不画连接线**；
-- 验收：层级一眼可见；行点击、菜单、快捷键行为不变。
+- 行上写自有变量 `--dsl-indent = depth × 14px`，配一条 CSS 规则加 `padding-inline-start`；**不画连接线**；
+- 验收：层级一眼可见；行点击、菜单、快捷键、拖拽行为不变。
 
 **R2.5 折叠**
-- 有子分支的行显示 `▸ / ▾` 按钮；点击递归收起/展开；
-- 默认全部展开；折叠状态写 `state.json`，刷新后恢复；
-- 只隐藏显示，不删会话、不影响搜索/打开；
-- 验收：折叠/展开正确；刷新保持；搜索仍能命中被折叠会话。
+- 有子分支的行插 `▸/▾` 按钮（插在行内、不放进标题 span；`stopPropagation` 掉 click/dblclick/keydown；每轮 re-ensure 恢复，`data-dsl-toggle` 防重复）；
+- 默认**全部展开**；`state.collapsed` 命中的节点把**所有后代 wrapper** 加 `data-dsl-hidden`（`display:none`），只隐藏已挂载行；
+- 状态写 `state.json`（300ms 防抖 POST），刷新后恢复；
+- 验收：折叠/展开正确；刷新保持；搜索仍能命中被折叠会话；点击按钮不打开会话。
 
 **R2.6 同级手动排序**
-- 会话「…」菜单注册「同级上移 / 同级下移」（官方插槽 `sidebar.workspaces.session.menu.item`）；
-- 仅当存在同父兄弟时可用/显示；首尾禁用；
-- 写 `state.json` 后立即刷新；
-- 验收：上移/下移生效并持久化；不影响 DSH 原生排序。
+- 用 `ctx.contextMenus.register({ target: 'session', order })` 注册「同级上移 / 同级下移」两项（同一 target 同时出现在会话「…」菜单与右键菜单；不用 legacy 插槽、不写 React 组件）；
+- `resolve` 按当前兄弟序列算 disabled（首/尾置灰；无同父兄弟不显示）；
+- 移动 = 交换 `state.order` 中相邻位置 → 本地立即重应用 → 防抖保存；
+- 验收：上移/下移生效并持久化；不影响 DSH 原生排序（`workspace.sessionIds` 不被改）。
 
 **R2.7 静默降级**
-- DOM 结构不符、行拿不到、接口失败 → 不动作，Console 警告，不破坏原生 UI；
-- 验收：去掉插件后侧栏与原生完全一致。
+- DOM 结构不符、行拿不到、接口失败、`contextMenus` 不可用 → 不动作，console.warn，不破坏原生 UI；
+- 禁用/卸载 → `ctx.effect` 统一还原：删 `<style>`、断 observer、清定时器、复原所有行内 `order`/`--dsl-indent`/`data-dsl-hidden`、移除按钮；
+- 验收：去掉插件后侧栏与原生完全一致（含原生顺序）。
+
+**R2.8 client 打包与开发循环**
+- 入口 id 必须等于包名；`dsh.client.platform: 'web'` 与 `exports["./client"]` 同时存在；
+- 验收：client 被浏览器加载（console 有插件日志）、改 `lib/client.js` 后 HMR 生效、无样式/监听泄漏。
+
+**阶段 2 验收结果（待回填）**
+- [ ] 计安_20261104 自动缩进、父在前子树连续；
+- [ ] 默认展开、折叠状态刷新保持、只隐藏不删；
+- [ ] 菜单上移/下移生效并持久化、首尾禁用；
+- [ ] 接口正向响应（带 Cookie）在真实浏览器验证通过；
+- [ ] 禁用插件后侧栏完全恢复原生；
+- [ ] 无 console 报错；搜索/打开/归档/工作区树不受影响。
 
 ## 7. 阶段 3：打包、安装与联调
 
 **R3.1 bundle 结构**
-- 此时补 `exports["./client"]` 与 `dsh.client.platform: "web"`；`dsh.bundle.patch`、`engines.dsh >=0.2.2-rc.1 <0.3.0`；
+- `dsh.bundle.patch`、`engines.dsh >=0.2.2-rc.1 <0.3.0`；client 字段（`exports["./client"]` + `dsh.client.platform/immediately`）阶段 2 已补；
 - client 入口 `window.__ModuleLoader__.load({ id: 包名 })`，id 必须等于包名；
 - 验收：可被 DSH 插件管理器识别并加载。
 
 **R3.2 本地安装**
-- 通过 `link:` 或插件管理器安装到 desktop profile；刷新页面生效；
-- host 代码改动需停用/启用 bundle 或重启 DSH；
-- 验收：安装后菜单出现、行缩进生效。
+- 通过 `link:` 或插件管理器安装到 desktop profile；刷新页面生效（host 改动需停用/启用 bundle，client 改走 HMR）；
+- 验收：安装后行缩进生效、菜单出现。
 
 **R3.3 与现有插件共存**
 - `dsh-session-relocate` 的「移动到」、`@michengai/dsh-archive-manager` 的「移动到工作区」照常可用，与我方菜单共存；
@@ -209,8 +250,8 @@ dsh-session-lineage/
 
 - **R4.1** `README.md`：功能、安装、使用、卸载、已知限制；
 - **R4.2** 配置开关：profile 里可关闭（默认开启）；
-- **R4.3** 已知限制：依赖侧栏 DOM 与 `sessionQuery` 接口、首次推断耗时、歧义不缩进、不处理跨工作区、显示层级不区分“从第几轮分叉”、`origin==='subagent'` 会话不参与推断、前缀超过 8192 事件的会话按根处理；
-- **R4.4** 许可：若复用 fork-tree 客户端代码，保留其 MIT 声明。
+- **R4.3** 已知限制：依赖侧栏 DOM 与 `sessionQuery` 接口、首次推断耗时、歧义不缩进、不处理跨工作区、显示层级不区分“从第几轮分叉”、`origin==='subagent'` 会话不参与推断、前缀超过 8192 事件的会话按根处理、每工作区默认只渲染 5 行（只处理已挂载行）、只支持「按工作区 / 工作区树」视图；
+- **R4.4** 许可：阶段 2 自写 client、不复用 fork-tree 代码，因此无第三方声明要求；若后续引入其代码，按 MIT 保留 `Copyright (c) 2026 DSH Jack` 与 LICENSE 全文（`THIRD-PARTY-NOTICES.md`）。
 
 ## 9. 总验收清单
 
@@ -227,10 +268,13 @@ dsh-session-lineage/
 
 ## 10. 风险与依赖
 
-- 依赖非公开契约：侧栏行 `data-row-key`、`sessionQuery.observeSession`（含 dispose 租约）、`connection.fetch.register`、`workspaceRegistry.sessionIds`；DSH 升级可能失效（静默降级）。
+- 依赖非公开契约：侧栏行 `data-row-key`（含 HoverCard wrapper 结构）、`sessionQuery.observeSession`（含 dispose 租约）、`connection.fetch.register`、`workspaceRegistry.sessionIds`；DSH 升级可能失效（静默降级）。
+- 侧栏 DOM 是事实契约而非承诺 API：每工作区默认只渲染 5 行（其余在"显示更多"后、不在 DOM）、section 直接子元素必须逐个设 `order`（漏设会错乱）、行被 wrapper 包裹 → 只处理已挂载行，找不到结构就跳过并 warn。
+- 菜单/插槽契约：`sidebar.workspaces.session.menu.item` 属 legacy（未来可能移除），当前推荐 `ctx.contextMenus.register({ target:'session' })`；阶段 2 用后者，降级时不出菜单项即可。
 - 不再依赖 `session/end-seed` 语义（继承长度由 `inheritedEventCount` 直接提供）。
 - 不读 synapse 数据；synapse 地图自己的重复行问题与本插件无关。
-- 与其它重排类插件冲突：session-groups（已停用）、fork-tree（不装）。
+- 与其它重排类插件冲突：session-groups（已停用）、fork-tree（不装，且其数据源对普通分叉为空）。
+- client 改走 HMR（存盘即热替换）；host 改动仍需停用/启用 bundle 或重启 DSH。
 - 性能：每个工作区首次推断要整篇解码该工作区的冷会话（几百毫秒到几秒）；之后命中插件缓存；内存每会话约 32KB（8192 个哈希上限）。
 - 推断歧义：不缩进兜底。
 
@@ -241,3 +285,4 @@ dsh-session-lineage/
 | 2026-11-29 | v1 草案 | 按 PLAN.md 拆阶段；连接线已剔除；折叠默认展开并记忆；同级默认创建时间 |
 | 2026-11-29 | v1.1 | 按 DSH 0.2.2-rc.5 源码核对修订：冷会话改 `sessionQuery.observeSession` 且不直读日志；N 直接取 `inheritedEventCount`（删推导）；接口改 `connection.fetch.register` + `/api/session-lineage`（自动认证）；state 改 `$DSH_HOME/storages/session-lineage/`；推断排除 subagent 与已有 `parentSession` 会话；缓存改为按 sessionId 的前缀指纹；阶段 1 不加 client 字段；新增文件拆分与 8 步实现顺序；阶段 0 不再单独建 VERIFY.md |
 | 2026-11-29 | v1.2 | 阶段 1 实现完成并验收：状态改为「阶段 0/1 已完成、阶段 2 待开始」；回填阶段 1 验收结果（骨架/成员/读取/N/推断/缓存/接口认证/state IO/单测）；`/api` 正向响应留到阶段 2 浏览器联调 |
+| 2026-11-29 | v1.3 | 阶段 2 契约调研完成并定稿：R0.3（fork-tree 改造档、数据源对普通分叉为空、不搬代码）与 R0.4（侧栏 DOM 事实契约、wrapper、缩进变量）回填；阶段 2 细化为可直接实现的设计（自写 client ~350–450 行、contextMenus 菜单、折叠 DOM 注入、5 步顺序、R2.1–R2.8）；阶段 3 简化为联调/共存/卸载；风险补 DOM 与菜单契约 |
