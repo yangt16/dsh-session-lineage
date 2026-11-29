@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.3 — 2026-11-29
+
+体验向更新。
+
+### 新增
+
+- **子分支数量徽标**：有 2 个以上直接子分支的行在折叠箭头旁显示数量（如 `▾3`），折叠槽统一加宽到 24px，同级文字仍对齐；
+- **菜单「移到最前 / 移到最后」**：在原有「同级上移/下移」之外增加两个动作，同样写入 `state.order` 并持久化；
+- **菜单「打开父会话」**：从子会话一键跳转到父会话（使用 DSH 的 `uiWorkspace.openSession`；服务不可用时该菜单项自动隐藏）；
+- **English README**（`README.en.md`），中文 README 顶部可切换；
+- **host 指纹磁盘缓存**：前缀哈希持久化到 `$DSH_HOME/storages/session-lineage/fingerprints.json`，DSH 重启后不必重新解码所有冷会话；缓存条目被新分叉"超过"时会按需重读（有上限），保证推断正确；
+- **CI 与自动发布**：`.github/workflows/ci.yml`（语法 + 单测）与 `publish.yml`（tag 触发，npm Trusted Publisher / OIDC，无需长期 token）。
+
 ## 1.0.2 — 2026-11-29
 
 纯优化版本，无新功能。

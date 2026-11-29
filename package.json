@@ -1,9 +1,12 @@
 {
   "name": "dsh-session-lineage",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "DSH sidebar session lineage: indent forked sessions under their parent, with collapsible branches and sibling ordering.",
   "type": "module",
   "main": "lib/index.js",
+  "scripts": {
+    "test": "node --test"
+  },
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
@@ -17,6 +20,7 @@
     "cordis.patch.yml",
     "package.json",
     "README.md",
+    "README.en.md",
     "CHANGELOG.md",
     "LICENSE",
     "icon.svg",
