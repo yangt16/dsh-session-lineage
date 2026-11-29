@@ -1,9 +1,10 @@
 # dsh-session-lineage 需求文档（按阶段）
 
-- 版本：v1.3（2026-11-29 阶段 2 契约调研后定稿；阶段 1 已交付）
+- 版本：v1.4（2026-11-29 阶段 2 实现与验收后回填）
 - 关联方案：`PLAN.md`（总体方案，本文件只拆阶段与验收）
-- 状态：**阶段 0 / 阶段 1 已完成（2026-11-29）；阶段 2（Client）契约调研完成、实现方案定稿，未开工**
-- v1.3 修订：回填 R0.3（fork-tree 属改造档、数据源对普通分叉为空、不搬代码）与 R0.4（侧栏 DOM 事实契约、HoverCard wrapper、官方缩进变量）；阶段 2 细化为可直接实现的设计（自写 `lib/client.js` ~350–450 行、`contextMenus` 菜单、折叠按钮 DOM 注入、5 步实现顺序、验收要点），新增 R2.8 client 打包；阶段 3 相应简化。
+- 状态：**阶段 0/1/2 已完成并验收；阶段 3/4 收尾中（2026-11-29）**
+- v1.4 修订：阶段 2 全部实现并验收（排序/缩进/折叠/同级菜单/state 持久化/静默降级；临时诊断已清理）；确认拖拽排序为 v1 非目标（方案 A，原生拖拽不改变显示顺序）；补 R2 验收结果、阶段 3 状态、R4.1/R4.2 收尾。
+- v1.3 修订：回填 R0.3（fork-tree 属改造档、数据源对普通分叉为空、不搬代码）与 R0.4（侧栏 DOM 事实契约、HoverCard wrapper、官方缩进变量）；阶段 2 细化为可直接实现的设计（自写 `lib/client.js`、`contextMenus` 菜单、折叠按钮 DOM 注入、5 步实现顺序、验收要点），新增 R2.8 client 打包；阶段 3 相应简化。
 - v1.2 回填：阶段 0 实测结论（22 成员首次全量 785ms、五分支 N 与父级、重载方式）已记入 `PLAN.md`「阶段 0 / 1 实测结论」；R1.1–R1.8 全部通过，其中 `/api` 正向响应留到阶段 2 用真实浏览器确认。
 - v1.1 修订要点：冷会话读事件改 `sessionQuery.observeSession`（不直读日志）；继承长度 N 直接取 `inheritedEventCount`（删掉从 `session/end-seed` 推导）；接口改 `connection.fetch.register` + `/api/session-lineage`（认证由 DSH 自动处理）；state 改到 `$DSH_HOME/storages/session-lineage/`；推断排除 subagent 会话；缓存改为按 sessionId 的前缀指纹；新增阶段 1 文件拆分与实现顺序。
 
@@ -217,41 +218,42 @@ dsh-session-lineage/
 - 入口 id 必须等于包名；`dsh.client.platform: 'web'` 与 `exports["./client"]` 同时存在；
 - 验收：client 被浏览器加载（console 有插件日志）、改 `lib/client.js` 后 HMR 生效、无样式/监听泄漏。
 
-**阶段 2 验收结果（待回填）**
-- [ ] 计安_20261104 自动缩进、父在前子树连续；
-- [ ] 默认展开、折叠状态刷新保持、只隐藏不删；
-- [ ] 菜单上移/下移生效并持久化、首尾禁用；
-- [ ] 接口正向响应（带 Cookie）在真实浏览器验证通过；
-- [ ] 禁用插件后侧栏完全恢复原生；
-- [ ] 无 console 报错；搜索/打开/归档/工作区树不受影响。
+**阶段 2 验收结果（2026-11-29，已完成）**
+- **client 加载与接口正向响应**：client 半区经页面刷新加载成功；同源 `fetch` 拉谱系全部 200，各工作区 `treeSize` 与实际一致（22/18/17/9/…，含折叠分组只返回 0 行的预期情况）。
+- **排序 + 缩进**：当前工作区实测 5 行（3 根 + 2 个 depth=1 子会话），`order` 10–14 连续、子树紧跟父级；计安_20261111 实测 17 行、深度最多 3 层，截图确认缩进正常。
+- **折叠**：`▾/▸` 按钮插在有子分支的行；点击可收起/展开；状态写入 `state.json` 的 `collapsed`，HMR/重载后仍按状态隐藏。
+- **同级手动排序**：「…」/右键菜单出现「同级上移 / 同级下移」；实际点击后 `state.json` 写入 `order.root`（以及子会话组），刷新后保持；首尾禁用由 `resolve` 计算。
+- **state 持久化**：`$DSH_HOME/storages/session-lineage/state.json` 正常写入 `order` + `collapsed`；并发/损坏/上限等 IO 行为阶段 1 已验收。
+- **拖拽**：确认 DSH 原生拖拽只改 `workspace.sessionIds`，被插件 `order` 覆盖 → **v1 明确不支持拖拽排序（方案 A）**，排序走菜单；README 已写明。
+- **临时诊断清理**：host 的 dev 报告路由、client 的报告/菜单探针代码与 `_dev_*.json` 全部删除，重载后无残留；单测 11/11 仍通过。
 
 ## 7. 阶段 3：打包、安装与联调
 
-**R3.1 bundle 结构**
-- `dsh.bundle.patch`、`engines.dsh >=0.2.2-rc.1 <0.3.0`；client 字段（`exports["./client"]` + `dsh.client.platform/immediately`）阶段 2 已补；
-- client 入口 `window.__ModuleLoader__.load({ id: 包名 })`，id 必须等于包名；
-- 验收：可被 DSH 插件管理器识别并加载。
+**R3.1 bundle 结构**（已完成）
+- `dsh.bundle.patch`、`engines.dsh >=0.2.2-rc.1 <0.3.0`；client 字段（`exports["./client"]` + `dsh.client.platform/immediately`）阶段 2 已补；locale 元数据（`locale/en.json`、`locale/zh.json`）与 `exports["./locale/*.json"]` 阶段 4 已补；
+- client 入口 `window.__ModuleLoader__.load({ id: 包名 })`，id 等于包名；
+- 验收：已被 DSH 插件管理器识别并加载（安装时 `application: applied`、无 warnings）。
 
-**R3.2 本地安装**
-- 通过 `link:` 或插件管理器安装到 desktop profile；刷新页面生效（host 改动需停用/启用 bundle，client 改走 HMR）；
+**R3.2 本地安装**（已完成）
+- 通过 `install_bundle` 链接安装到 desktop profile；刷新页面生效（host 改动停用/启用 bundle，client 改走 HMR）；
 - 验收：安装后行缩进生效、菜单出现。
 
-**R3.3 与现有插件共存**
+**R3.3 与现有插件共存**（待目视验收）
 - `dsh-session-relocate` 的「移动到」、`@michengai/dsh-archive-manager` 的「移动到工作区」照常可用，与我方菜单共存；
 - `dsh-session-groups` 保持停用（避免同时用 CSS order 重排）；
 - `dsh-session-fork-tree` 不安装；
 - 验收：移动后谱系按新工作区重算（留下的子变根；都搬过去则恢复缩进）。
 
-**R3.4 卸载验证**
+**R3.4 卸载验证**（待目视验收）
 - 停用/卸载后侧栏恢复原生：无缩进、无折叠按钮、无额外菜单项；`state.json` 不影响 DSH；
 - 验收：卸载后刷新，行为与原生一致。
 
 ## 8. 阶段 4：文档与收尾
 
-- **R4.1** `README.md`：功能、安装、使用、卸载、已知限制；
-- **R4.2** 配置开关：profile 里可关闭（默认开启）；
-- **R4.3** 已知限制：依赖侧栏 DOM 与 `sessionQuery` 接口、首次推断耗时、歧义不缩进、不处理跨工作区、显示层级不区分“从第几轮分叉”、`origin==='subagent'` 会话不参与推断、前缀超过 8192 事件的会话按根处理、每工作区默认只渲染 5 行（只处理已挂载行）、只支持「按工作区 / 工作区树」视图；
-- **R4.4** 许可：阶段 2 自写 client、不复用 fork-tree 代码，因此无第三方声明要求；若后续引入其代码，按 MIT 保留 `Copyright (c) 2026 DSH Jack` 与 LICENSE 全文（`THIRD-PARTY-NOTICES.md`）。
+- **R4.1** `README.md`（已完成）：功能、安装、使用、卸载、已知限制、实现摘要；
+- **R4.2** 配置开关（已完成）：默认开启；在 **Plugins** 页停用本 bundle 即关闭（插件行即开关，无需额外 Config）；
+- **R4.3** 已知限制（已完成）：依赖侧栏 DOM 与 `sessionQuery` 接口、首次推断耗时、歧义不缩进、不处理跨工作区、显示层级不区分“从第几轮分叉”、`origin==='subagent'` 会话不参与推断、前缀超过 8192 事件的会话按根处理、每工作区默认只渲染 5 行（只处理已挂载行）、只支持「按工作区 / 工作区树」视图、**拖拽排序不生效（v1 非目标）**；
+- **R4.4** 许可（已完成）：阶段 2 自写 client、未复用第三方代码，无声明要求。
 
 ## 9. 总验收清单
 
@@ -286,3 +288,4 @@ dsh-session-lineage/
 | 2026-11-29 | v1.1 | 按 DSH 0.2.2-rc.5 源码核对修订：冷会话改 `sessionQuery.observeSession` 且不直读日志；N 直接取 `inheritedEventCount`（删推导）；接口改 `connection.fetch.register` + `/api/session-lineage`（自动认证）；state 改 `$DSH_HOME/storages/session-lineage/`；推断排除 subagent 与已有 `parentSession` 会话；缓存改为按 sessionId 的前缀指纹；阶段 1 不加 client 字段；新增文件拆分与 8 步实现顺序；阶段 0 不再单独建 VERIFY.md |
 | 2026-11-29 | v1.2 | 阶段 1 实现完成并验收：状态改为「阶段 0/1 已完成、阶段 2 待开始」；回填阶段 1 验收结果（骨架/成员/读取/N/推断/缓存/接口认证/state IO/单测）；`/api` 正向响应留到阶段 2 浏览器联调 |
 | 2026-11-29 | v1.3 | 阶段 2 契约调研完成并定稿：R0.3（fork-tree 改造档、数据源对普通分叉为空、不搬代码）与 R0.4（侧栏 DOM 事实契约、wrapper、缩进变量）回填；阶段 2 细化为可直接实现的设计（自写 client ~350–450 行、contextMenus 菜单、折叠 DOM 注入、5 步顺序、R2.1–R2.8）；阶段 3 简化为联调/共存/卸载；风险补 DOM 与菜单契约 |
+| 2026-11-29 | v1.4 | 阶段 2 实现并验收：排序/缩进/折叠/同级菜单/state 持久化/静默降级全部落地，临时诊断清理；拖拽排序确定为 v1 非目标（方案 A，原生拖拽不改变显示顺序）；阶段 3 R3.1/R3.2 完成、R3.3/R3.4 待目视；阶段 4 文档/locale/README/开关完成 |

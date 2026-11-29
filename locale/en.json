@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session lineage",
+    "description": "Indent forked sessions under their parent in the sidebar, with collapsible branches and sibling ordering."
+  }
+}

@@ -1,7 +1,7 @@
-# dsh-session-lineage（会话谱系）方案 v1.3
+# dsh-session-lineage（会话谱系）方案 v1.4
 
-状态：**阶段 1（Host）已落地并验收通过；阶段 2（Client）契约调研完成、实现方案定稿，未开工（2026-11-29）**。
-v1.1 = 按 DSH 0.2.2-rc.5 官方源码核对后修订；v1.2 = 阶段 0/1 实测结论回填；v1.3 = 阶段 2 契约调研（侧栏 DOM / client 契约 / fork-tree）结论与实现方案。
+状态：**阶段 1（Host）、阶段 2（Client）已落地并验收；阶段 3/4 收尾中（2026-11-29）**。
+v1.1 = 按 DSH 0.2.2-rc.5 官方源码核对后修订；v1.2 = 阶段 0/1 实测结论回填；v1.3 = 阶段 2 契约调研结论与实现方案；v1.4 = 阶段 2 实现与验收、拖拽取舍、README/locale 收尾。
 
 分阶段需求与验收清单：`REQUIREMENTS.md`。
 
@@ -237,6 +237,8 @@ dsh-session-lineage/
 - 会话「…」菜单两项走 `ctx.contextMenus.register({ target: 'session' })`（官方推荐路径），不用 legacy 插槽、不写 React 菜单组件（2026-11-29）。
 - 折叠按钮用 DOM 注入行内（`stopPropagation` + 每轮 re-ensure）；缩进用自有 `--dsl-indent` + CSS 规则；排序/隐藏只打行 wrapper 的 `order`/`display`（2026-11-29）。
 - client 字段（`exports["./client"]` + `dsh.client.platform/immediately`）在阶段 2 结尾加，host 半区零改动（2026-11-29）。
+- **拖拽排序不生效（v1 明确取舍，方案 A）**：插件用 CSS `order` 控制显示顺序，DSH 原生拖拽只改 `workspace.sessionIds`，两者冲突；排序统一走「…」菜单的同级上移/下移（2026-11-29 用户确认 A）。
+- locale 元数据（`locale/en.json`、`locale/zh.json`）与 README 在阶段 3/4 补；未复用第三方代码，无第三方许可义务（2026-11-29）。
 
 ## 待确认
 
@@ -250,3 +252,4 @@ dsh-session-lineage/
 | 2026-11-29 | v1.1 | 按 DSH 0.2.2-rc.5 源码核对修订：新增「已核对的 DSH 契约」；冷会话改为 `sessionQuery.observeSession` 且不直读日志（zstd 多帧）；N 改为直接取 `inheritedEventCount`；接口改为 `connection.fetch.register` + `/api/session-lineage`；state 改到 `$DSH_HOME/storages/session-lineage/`；推断排除 subagent；缓存改为按 sessionId 的前缀指纹；阶段 1 不加 client 字段；补文件拆分与重载方式。 |
 | 2026-11-29 | v1.2 | 阶段 1（Host）实现并验收通过：回填阶段 0/1 实测结论（22 成员首次 785ms、五分支 N 与父子关系、重载方式、401 认证、state 全套 IO 验收）；状态改为阶段 2 待开始。 |
 | 2026-11-29 | v1.3 | 阶段 2 契约调研完成：新增阶段 2 实现方案（自写 ~350–450 行 client、官方菜单/插槽与 DOM 钩子、渲染算法、5 步顺序、风险）；回填 R0.3（fork-tree 属改造档、数据源对普通分叉为 null、不搬代码）与 R0.4（侧栏 DOM 事实契约）；更新可复用、风险、工作量、已确认。 |
+| 2026-11-29 | v1.4 | 阶段 2（Client）实现并验收：排序/缩进/折叠/同级菜单/state 持久化/静默降级全部落地（`lib/client.js`），并清掉临时诊断；确认拖拽排序为 v1 非目标（方案 A）；补 locale 元数据与 README；状态改为阶段 3/4 收尾。 |
