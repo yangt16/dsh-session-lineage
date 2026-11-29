@@ -1,12 +1,14 @@
-# dsh-session-lineage 更新指南（v1.0.2 / v1.1）
+# dsh-session-lineage 更新指南（v1.0.2 / v1.0.3 / v1.1.0）
 
-> 本文是 v1.0.1 之后的更新计划与验收指南。v1.2 的拖拽排序、手动指定父级、跨工作区父级提示**暂不纳入**，等这两版稳定后再议。
+> 本文是 v1.0.1 之后的更新计划与验收指南。v1.2 的拖拽排序、手动指定父级、跨工作区父级提示**暂不纳入**，等这三版稳定后再议。
 >
 > 基线：`v1.0.1`（npm `latest` = 1.0.1，GitHub Release 带预构建 tarball，awesome-dsh-plugin 收录 PR 另行提交）。
+>
+> 版本规划：**v1.0.2 纯优化 → v1.0.3 体验向 → v1.1.0 层级编号（可开关）**。
 
 ## 发布约定
 
-- 版本号：优化 → patch（1.0.2），体验/新功能 → minor（1.1.0）；
+- 版本号：优化 → patch（1.0.2），体验项 → patch（1.0.3），新功能 → minor（1.1.0）；
 - 每次发布：改 `package.json` 版本 + 写 `CHANGELOG.md` → 提交 → 打 tag `vX.Y.Z` → 推 tag → GitHub Release（附 `pnpm pack` 出的 tarball）→ npm 发布；
 - npm 发布方式：优先 **GitHub Actions Trusted Publisher**（v1.1 搭建后）；在此之前用一次性 token/OTP，发布完立即 revoke；
 - 发布前确认 `registry.npmjs.org/<name>` 的 `dist-tags.latest` 指向新版本且 `dist.tarball` 可下载，再算发布完成；
@@ -68,7 +70,7 @@
 
 ---
 
-## v1.1.0 —— 体验向
+## v1.0.3 —— 体验向
 
 目标：补齐日常最常想要的几个小交互，并把发布流程自动化。
 
@@ -115,7 +117,55 @@
 - **验收**：打一个测试 tag 能自动跑通（先 dry-run 或 prerelease）；发布后 npm `latest` 更新、Release 有 tarball。
 - **风险**：中。npm 对 OIDC 发布有版本要求（npm ≥ 11.5），需确认 Actions 环境 npm 版本；首次失败需人工核对配置。
 
-**v1.1.0 发布清单**：以上功能完成 → 版本 1.1.0 → CHANGELOG → 单测/手动验收 → tag `v1.1.0` → Release + tarball → 自动或手动 npm 发布 → 更新 awesome 条目 `tarball:`。
+**v1.0.3 发布清单**：以上功能完成 → 版本 1.0.3 → CHANGELOG → 单测/手动验收 → tag `v1.0.3` → Release + tarball → 自动或手动 npm 发布 → 更新 awesome 条目 `tarball:`。
+
+---
+
+## v1.1.0 —— 层级编号（新功能，可开关）
+
+目标：在侧栏标题前显示按树位置算出的层级编号（`1.` / `3.1` / `3.1.1` / `3.1.1.1`…），方便把 DSH 当分层目录用；**纯显示，不改会话真名**。
+
+### 1. 编号显示
+
+- **内容**：
+  ```
+  1.     讲解攻击类型部分
+  2.     Types of cryptosystems
+  3.     数字签名与手写签名
+         3.1    send purchase order
+                3.1.1  receiver purchase order
+         3.2    Valid, invalid and ...
+  4.     Signature algorithms
+         4.1    RSA Signatures
+                4.1.1  RSA example
+                       4.1.1.1  chosen-message...
+  ```
+- **改动**：
+  - `computePlan` 输出每行的编号路径（父路径 + 同层序号，序号用**当前显示顺序**：手动 order → createdAt → 原生顺序）；
+  - `applySection` 在折叠按钮之后插入 `<span class="dsl-number">3.1</span>`（无子行也要保持占位对齐，与折叠按钮同套路）；
+  - CSS：编号用主题次级色、等宽数字、`font-variant-numeric: tabular-nums`，不参与标题截断逻辑（标题仍按原宽度规则省略）；
+  - 编号随同级上移/下移、折叠、缓存刷新自动重算；节点丢失时每轮 re-ensure。
+- **边界**：
+  - 深链过长（如 `4.1.1.1.1`）时可配置「最多显示 N 段」或只显示最后一段，默认显示完整；
+  - 编号与标题里手写的前缀可能重复（用户责任，文档里说明）；
+  - 推断歧义的分支按根编号，可能和手动预期不一致；
+  - 折叠的子会话仍分配编号（展开后不变），不跳号。
+
+### 2. 开关（默认关闭）
+
+- **内容**：用户可自行开启/关闭编号，默认**关闭**（保持现在的干净界面）。
+- **入口**：会话右键/「…」菜单里加「显示层级编号 / 隐藏层级编号」一项（`contextMenus` 的 `target:'session'` 即可，不需要新 UI）；也可后续并入设置页。
+- **持久化**：写进 `$DSH_HOME/storages/session-lineage/state.json`，例如 `display: { numbers: false }`；与 `order`/`collapsed` 同文件、同原子写机制。
+- **改动**：`state-store.js` 的 `normalizeState` 增加 `display` 归一化（缺省 false）；client `applyAll`/`applySection` 按开关决定是否渲染编号节点；菜单 action 写状态并触发一次 apply。
+- **验收**：
+  1. 默认关闭，界面与 v1.0.3 无差别；
+  2. 菜单开启后编号立即出现并能持久化，刷新后保持；
+  3. 关闭后编号节点被移除、行宽恢复；
+  4. 手动上移/下移后编号重排；折叠/展开不影响编号值；
+  5. 长标题截断、悬停祖先高亮、折叠、菜单等功能不受影响；
+  6. 停用插件后完全无残留（编号节点随 cleanup 移除）。
+
+**v1.1.0 发布清单**：以上完成 → 版本 1.1.0 → CHANGELOG（新功能 + 开关默认关闭说明）→ 单测/手动验收 → tag `v1.1.0` → Release + tarball → npm 发布 → 更新 awesome 条目 `tarball:`、README/截图（如展示编号需补一张开关开启后的截图）。
 
 ---
 
@@ -130,4 +180,5 @@
 | 版本 | 日期 | 结果 |
 |---|---|---|
 | v1.0.2 | 待发 | — |
-| v1.1.0 | 待发 | — |
+| v1.0.3 | 待发 | — |
+| v1.1.0（层级编号） | 待发 | — |
