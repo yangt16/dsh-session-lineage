@@ -25,9 +25,9 @@ Requires DSH `>=0.2.2-rc.1 <0.3.0`.
 
 - **GitHub Release** (no npm needed):
   ```
-  dsh plugin --profile desktop add https://github.com/yangt16/dsh-session-lineage/releases/download/v1.1.1/dsh-session-lineage-1.1.1.tgz
+  dsh plugin --profile desktop add https://github.com/yangt16/dsh-session-lineage/releases/download/v1.1.2/dsh-session-lineage-1.1.2.tgz
   ```
-- **npm**: `dsh plugin --profile desktop add dsh-session-lineage@1.1.1`
+- **npm**: `dsh plugin --profile desktop add dsh-session-lineage@1.1.2`
 - Local development: install the repository directory through Plugin Manager, then refresh the page once.
 
 ## Usage
