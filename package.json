@@ -9,6 +9,7 @@
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
     "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "files": [
@@ -17,7 +18,20 @@
     "cordis.patch.yml",
     "package.json",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "icon.svg",
+    "docs"
+  ],
+  "keywords": [
+    "dsh-plugin",
+    "dsh-bundle",
+    "deepseek-harness",
+    "dsh",
+    "session-lineage",
+    "session-tree",
+    "fork",
+    "sidebar",
+    "lineage"
   ],
   "dsh": {
     "engines": {
