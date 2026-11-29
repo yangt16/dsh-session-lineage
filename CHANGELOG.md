@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2 — 2026-11-29
+
+- 内部验证版本：验证 tag 触发的「自动测试 → npm 发布 → 自动创建 GitHub Release 并上传 tarball」全链路；无功能变更。
+
 ## 1.1.1 — 2026-11-29
 
 - 内部验证版本：验证 npm Trusted Publisher（GitHub Actions + OIDC）自动发布链路；无功能变更。

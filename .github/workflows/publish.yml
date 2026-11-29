@@ -1,9 +1,9 @@
 name: Publish
 
-# Publishes a tagged release to npm through Trusted Publishing (OIDC), so no
-# long-lived token is needed. Configure the package's Trusted Publisher on
-# npmjs.com first: repository yangt16/dsh-session-lineage, workflow publish.yml,
-# environment "npm".
+# Tag-triggered release: unit tests, npm publish through Trusted Publishing
+# (OIDC, no long-lived token), then a GitHub Release with the packed tarball.
+# Trusted Publisher is configured on npmjs.com for repository
+# yangt16/dsh-session-lineage, workflow publish.yml, environment "npm".
 
 on:
   push:
@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   id-token: write
 
 jobs:
@@ -28,5 +28,20 @@ jobs:
         run: npm install -g npm@latest
       - name: Unit tests
         run: node --test
-      - name: Publish
+      - name: Publish to npm
+        if: startsWith(github.ref, 'refs/tags/')
         run: npm publish --access public --provenance
+      - name: Pack tarball
+        if: startsWith(github.ref, 'refs/tags/')
+        run: npm pack
+      - name: Create or update GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" ./*.tgz --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" ./*.tgz \
+              --title "${GITHUB_REF_NAME}" --generate-notes
+          fi
