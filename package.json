@@ -1,0 +1,25 @@
+{
+  "name": "dsh-session-lineage",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DSH sidebar session lineage: infer fork parent/child from inherited event prefixes.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "package.json"
+  ],
+  "dsh": {
+    "engines": {
+      "dsh": ">=0.2.2-rc.1 <0.3.0"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

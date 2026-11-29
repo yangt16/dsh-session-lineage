@@ -1,0 +1,3 @@
+- insert:
+    - id: session-lineage
+      name: dsh-session-lineage
