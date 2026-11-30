@@ -4,7 +4,7 @@
 >
 > 基线：`v1.0.1`（npm `latest` = 1.0.1，GitHub Release 带预构建 tarball，awesome-dsh-plugin 收录 PR 另行提交）。
 >
-> 版本规划：**v1.0.2 纯优化 → v1.0.3 体验向 → v1.1.0 层级编号（可开关）**。
+> 版本规划：**v1.0.2 纯优化 → v1.0.3 体验向 → v1.1.0 层级编号（可开关）→ v1.2.0 手动显示树（单会话与父级并列/恢复）**。
 
 ## 发布约定
 
@@ -176,12 +176,118 @@
 
 ---
 
-## 暂不做（v1.2 再议）
+## v1.2.0 —— 手动显示树：单会话与父级并列 / 恢复（实施文档）
 
-- **自动重命名会话标题**（写会话数据，与"只读显示"定位冲突；标题歧义、用户手动名覆盖、失败回滚都难处理）——用户 2026-11-29 决定不做，用 v1.1.0 的显示编号代替视觉需求；
-- 拖拽排序（DSH 原生拖拽只改 `workspace.sessionIds`，与插件 CSS order 冲突；要做需先设计"采纳原生顺序"的交互，且跨父级拖拽会被树结构纠正）；
-- 手动指定父级（覆盖推断结果）；
-- 跨工作区父级提示/连线。
+目标：部分子会话希望缩进在父级下面，另一部分希望**和父级并列**显示。实现为**按会话的显示层覆写**：不修改会话数据、不改推断结果，只在显示树上忽略该会话与父级的边（相当于把它提升一级）。
+
+### 1. 语义
+
+- 会话菜单增加一项：
+  - 父级存在且未提升时：**「与父级并列显示」**；
+  - 已在提升集合中：**「恢复为子会话」**；
+  - 根级会话不显示该项（没有父级可提升）。
+- 「与父级并列」= **提升一级**：挂到父级的父级下面，与父级同级（如 `1.1.1` → `1.2`），其子树整体跟着上移；再次提升重复该规则，可组合。
+- 纯显示：推断树、`parentSession`、会话日志、工作区归属都不改；卸载插件后恢复原生。
+
+### 2. 数据模型
+
+`state.json` 增加集合（与 `order`/`collapsed`/`display` 同文件、同原子写）：
+
+```json
+{ "detached": ["session-xxx", "session-yyy"] }
+```
+
+- `state-store.js` 的 `normalizeState` 增加 `detached`：只保留非空字符串、去重；`emptyState()` 带 `detached: []`；
+- client `ensureState` 读取（缺省 `[]`）；
+- 状态修剪：所有工作区树加载完成后，清掉不在任何树里的 id（与现有 `pruneState` 同一处）。
+
+### 3. 显示算法
+
+**effective parent（显示父级）**：
+
+```js
+// 在 computePlan 前构建：id -> 显示父级（null = 根）
+function effectiveParents(entry) {
+  const inferred = new Map(entry.sessions.map((s) => [s.id, s.parentId]))  // 推断父级
+  const memo = new Map()
+  const resolve = (id) => {
+    if (memo.has(id)) return memo.get(id)
+    const parent = inferred.get(id) ?? null
+    if (parent === null) { memo.set(id, null); return null }
+    const result = detached.has(id) ? resolve(parent) : parent
+    memo.set(id, result)
+    return result
+  }
+  ...
+}
+```
+
+- `computePlan` 用显示父级分组（而不是推断父级）：排序组、编号、`depth`、`hasChildren`、折叠后代关系全部基于显示树；
+- **编号自动重排**：`1.1.1` 提升后变成 `1.2`、它的子变成 `1.2.1`，无需额外逻辑；
+- `locateSiblings` / `moveSibling` / `moveSiblingTo` 的"同级组"改用显示父级：提升后的会话和父级的兄弟一起手动排序；
+- `ancestorIdsOf`（悬停祖先链高亮）改用显示树链：高亮跟随用户看到的层级，而不是推断层级；
+- 折叠状态按 session id 存，不受影响（被提升的子树仍可折叠）。
+
+### 4. 客户端改动点（`lib/client.js`）
+
+1. `state` 增加 `detached: []`；`ensureState` 读取；`normalize`/prune 同步；
+2. 新增 `detached` 集合 + `effectiveParents` 计算（在 `computePlan` 内或前置构建后传入）；
+3. `computePlan(entry, nativeRank, collapsed)` 改为基于显示父级分组；
+4. `locateSiblings` 返回的 `parentKey`/`siblings` 按显示父级计算；
+5. `siblingActions` 增加 `lineage.detach` / `lineage.attach`：
+   - 判断 `located.parentKey === ROOT_KEY` 时不显示；
+   - `run`：切换 `state.detached` → `scheduleSave()` + `void applyAll()`；
+6. `ancestorIdsOf` 按显示链递归；
+7. 可选视觉提示：提升行左侧导轨断开或加一个小圆点（`.dsl-detached`），避免用户忘记是手动扁平化的；先留接口，默认不加样式也可以；
+8. i18n：`UI_TEXT` 增加 `detach: '与父级并列显示' / 'Detach from parent'`、`attach: '恢复为子会话' / 'Attach to parent'`。
+
+### 5. 边界
+
+- 根会话提升：该项不显示；对根强制写入 `detached` 也无效（`effectiveParents` 只在有父级时生效）；
+- 父级被删除/移出工作区：本来就会显示为根，`detached` 标记无害，修剪时清理；
+- 多次提升：递归解析父级，天然可组合；不会成环（只沿推断父链向上走）；
+- 推断歧义的分支本身就是根，不显示该项；
+- 与手动排序、层级编号、折叠、悬停高亮、打开父会话全部正交（各自读显示树或 id 状态）。
+
+### 6. 验收清单
+
+1. 在一个三层结构里把叶子「与父级并列显示」→ 它移到父级的兄弟位置，编号变成父级编号的下一号，其子编号跟随；
+2. 再点「恢复为子会话」→ 回到原缩进位置与编号；
+3. 刷新页面 / 收起展开侧栏 → 状态保持；
+4. 提升后与父级的兄弟做「移到最前/上移/下移/移到最后」→ 排序正确并持久化；
+5. 悬停被提升会话 → 高亮的祖先链是**显示树**上的祖先；
+6. 折叠/展开被提升会话的子树正常；
+7. 状态修剪不会误删 `detached` 里的有效 id；停用插件后无残留；
+8. 中文/英文界面菜单文案正确。
+
+### 7. 测试与验证方式
+
+- 客户端逻辑目前内联在 `client.js`（ModuleLoader 工厂内），不能直接被 node:test 导入；本项先做**手动验收**清单；
+- 可选增强（记入后续）：把 `effectiveParents`/`computePlan` 抽成纯模块 `lib/display-tree.js`，client 内联同逻辑并用测试覆盖——若抽出需同步修改 client 与测试，避免两份实现漂移；
+- 单测仍需全绿（13 项），发版前跑 `node --test`。
+
+### 8. 发布
+
+- 版本 **1.2.0**（新功能 → minor）；
+- CHANGELOG 记录：手动显示树（单会话与父级并列/恢复）、数据模型 `state.detached`；
+- README（中英）增加使用说明与截图（可选）；
+- 打 tag 后由 `publish.yml` 自动发布 npm + 自动建 Release/tarball；
+- 可选：把 awesome 条目的 `tarball:` 更新到 v1.2.0（或保留，市场卡片会读 npm 最新版）。
+
+### 9. 工作量估计
+
+- 显示算法 + 菜单 + 状态：约 **1.5–2 小时**（含手动验证）；
+- 若加视觉提示/截图/文档补充：+0.5 小时。
+
+---
+
+## 后续 / 暂不做
+
+- **自动重命名会话标题**（写会话数据，与"只读显示"定位冲突；标题歧义、用户手动名覆盖、失败回滚都难处理）——用户 2026-11-29 决定不做，用显示编号代替视觉需求；
+- 拖拽排序 / 拖拽缩进（DSH 原生拖拽只改 `workspace.sessionIds`，与插件 CSS order 冲突；要做需先设计"采纳原生顺序"的交互，且跨父级拖拽会被树结构纠正）；
+- 手动指定**任意**父级（v1.2 只做"提升一级/恢复"；任选父级需要目标选择 UI，暂不做）；
+- 跨工作区父级提示/连线；
+- `effectiveParents`/`computePlan` 抽成可单测的纯模块（v1.2 的可选增强）。
 
 ## 验收记录
 
@@ -191,3 +297,4 @@
 | v1.0.3 | 2026-11-29 | 已实现并发布 v1.0.3（徽标、移到最前/最后、打开父会话、英文 README、指纹磁盘缓存、CI/自动发布）；其中子分支徽标已在 v1.1.0 移除 |
 | v1.1.0（层级编号） | 2026-11-29 | 已实现并发布 v1.1.0（层级编号 + 显示开关，默认显示） |
 | v1.1.1 / v1.1.2 | 2026-11-29 | 发布链路验证：npm Trusted Publisher（OIDC）自动发布 + tag 触发自动建 GitHub Release/传 tarball，均已实测通过 |
+| v1.2.0 | 规划中 | 手动显示树（单会话与父级并列/恢复），实施文档见上 |
