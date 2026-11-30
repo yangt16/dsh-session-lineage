@@ -232,8 +232,16 @@ test('normalizeState keeps shape and drops junk', () => {
     version: 1,
     order: { 'parent-a': ['child-b', 'child-c'] },
     collapsed: ['session-x'],
+    detached: [],
     display: { numbers: true },
   })
   assert.deepEqual(normalizeState(undefined), emptyState())
   assert.equal(normalizeState({ display: { numbers: false } }).display.numbers, false)
+})
+
+test('normalizeState keeps detached ids unique and non-empty', () => {
+  const state = normalizeState({ detached: ['session-a', 'session-a', 7, '', 'session-b'] })
+  assert.deepEqual(state.detached, ['session-a', 'session-b'])
+  assert.deepEqual(normalizeState({}).detached, [])
+  assert.deepEqual(emptyState().detached, [])
 })

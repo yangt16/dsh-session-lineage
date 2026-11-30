@@ -176,18 +176,19 @@
 
 ---
 
-## v1.2.0 —— 手动显示树：单会话与父级并列 / 恢复（实施文档）
+## v1.2.0 —— 手动显示树：单会话与父级并列 / 恢复（实施文档；已实现，2026-11-30，未发布）
 
 目标：部分子会话希望缩进在父级下面，另一部分希望**和父级并列**显示。实现为**按会话的显示层覆写**：不修改会话数据、不改推断结果，只在显示树上忽略该会话与父级的边（相当于把它提升一级）。
 
 ### 1. 语义
 
 - 会话菜单增加一项：
-  - 父级存在且未提升时：**「与父级并列显示」**；
-  - 已在提升集合中：**「恢复为子会话」**；
-  - 根级会话不显示该项（没有父级可提升）。
+  - 推断父级存在且未提升时：**「与父级并列显示」**；
+  - 已在提升集合中：**「恢复为子会话」**（即使提升后已经是根级，也要保留可恢复的入口）；
+  - 没有可用推断父级（真正的根级会话）不显示该项。
 - 「与父级并列」= **提升一级**：挂到父级的父级下面，与父级同级（如 `1.1.1` → `1.2`），其子树整体跟着上移；再次提升重复该规则，可组合。
 - 纯显示：推断树、`parentSession`、会话日志、工作区归属都不改；卸载插件后恢复原生。
+- 实现细节：提升时把目标同级组的顺序写入 `state.order`（该会话紧跟父级），保证编号立即是父级下一号；「打开父会话」仍打开**推断父级**（真实分叉源），不随显示位置改变。
 
 ### 2. 数据模型
 
@@ -204,6 +205,8 @@
 ### 3. 显示算法
 
 **effective parent（显示父级）**：
+
+> 实现里这个函数叫 `displayParents(entry, detached)`，位于 `lib/client.js`（返回 `sessionId -> 显示父级` 的 Map；`detached` 是 `Set`）。
 
 ```js
 // 在 computePlan 前构建：id -> 显示父级（null = 根）
@@ -235,10 +238,11 @@ function effectiveParents(entry) {
 3. `computePlan(entry, nativeRank, collapsed)` 改为基于显示父级分组；
 4. `locateSiblings` 返回的 `parentKey`/`siblings` 按显示父级计算；
 5. `siblingActions` 增加 `lineage.detach` / `lineage.attach`：
-   - 判断 `located.parentKey === ROOT_KEY` 时不显示；
-   - `run`：切换 `state.detached` → `scheduleSave()` + `void applyAll()`；
+   - 没有可用推断父级（`located.inferredParent === null`）时不显示；
+   - 有推断父级时，未提升显示「与父级并列显示」、已提升显示「恢复为子会话」；
+   - `run`：切换 `state.detached` → 提升时同时写 `state.order[显示父级]`（把该会话插到父级之后）→ `scheduleSave()` + `void applyAll()`；
 6. `ancestorIdsOf` 按显示链递归；
-7. 可选视觉提示：提升行左侧导轨断开或加一个小圆点（`.dsl-detached`），避免用户忘记是手动扁平化的；先留接口，默认不加样式也可以；
+7. 可选视觉提示：提升行左侧导轨断开或加一个小圆点（`.dsl-detached`），避免用户忘记是手动扁平化的；v1.2 未做，见文末「后续 / 暂不做」；
 8. i18n：`UI_TEXT` 增加 `detach: '与父级并列显示' / 'Detach from parent'`、`attach: '恢复为子会话' / 'Attach to parent'`。
 
 ### 5. 边界
@@ -262,9 +266,10 @@ function effectiveParents(entry) {
 
 ### 7. 测试与验证方式
 
-- 客户端逻辑目前内联在 `client.js`（ModuleLoader 工厂内），不能直接被 node:test 导入；本项先做**手动验收**清单；
+- 客户端逻辑仍内联在 `client.js`（ModuleLoader 工厂内），不能直接被 node:test 导入；v1.2 采用上面的**手动验收**清单；
+- 实现时另用一次性脚本从 `client.js` 抽取 `displayParents` / `computePlan` / `locateSiblings` / `detachPlacement`，对合成树校验「提升、连续提升、根级提升、编号、折叠、排序落点、悬空父级」（脚本不入库）；`normalizeState` 的 `detached` 归一化有单测覆盖；
 - 可选增强（记入后续）：把 `effectiveParents`/`computePlan` 抽成纯模块 `lib/display-tree.js`，client 内联同逻辑并用测试覆盖——若抽出需同步修改 client 与测试，避免两份实现漂移；
-- 单测仍需全绿（13 项），发版前跑 `node --test`。
+- 单测 14 项全绿（本机沙箱用 `node --test --test-isolation=none`，CI 用普通 `node --test`），发版前再跑一次。
 
 ### 8. 发布
 
@@ -273,6 +278,8 @@ function effectiveParents(entry) {
 - README（中英）增加使用说明与截图（可选）；
 - 打 tag 后由 `publish.yml` 自动发布 npm + 自动建 Release/tarball；
 - 可选：把 awesome 条目的 `tarball:` 更新到 v1.2.0（或保留，市场卡片会读 npm 最新版）。
+
+**当前状态（2026-11-30）**：版本号、CHANGELOG、README 使用说明都已就绪；**未打 tag、未发布**，README 安装命令仍指向 1.1.2，发布时再改。
 
 ### 9. 工作量估计
 
@@ -287,6 +294,7 @@ function effectiveParents(entry) {
 - 拖拽排序 / 拖拽缩进（DSH 原生拖拽只改 `workspace.sessionIds`，与插件 CSS order 冲突；要做需先设计"采纳原生顺序"的交互，且跨父级拖拽会被树结构纠正）；
 - 手动指定**任意**父级（v1.2 只做"提升一级/恢复"；任选父级需要目标选择 UI，暂不做）；
 - 跨工作区父级提示/连线；
+- 提升行的视觉提示（`.dsl-detached`，v1.2 的可选项未做）；
 - `effectiveParents`/`computePlan` 抽成可单测的纯模块（v1.2 的可选增强）。
 
 ## 验收记录
@@ -297,4 +305,4 @@ function effectiveParents(entry) {
 | v1.0.3 | 2026-11-29 | 已实现并发布 v1.0.3（徽标、移到最前/最后、打开父会话、英文 README、指纹磁盘缓存、CI/自动发布）；其中子分支徽标已在 v1.1.0 移除 |
 | v1.1.0（层级编号） | 2026-11-29 | 已实现并发布 v1.1.0（层级编号 + 显示开关，默认显示） |
 | v1.1.1 / v1.1.2 | 2026-11-29 | 发布链路验证：npm Trusted Publisher（OIDC）自动发布 + tag 触发自动建 GitHub Release/传 tarball，均已实测通过 |
-| v1.2.0 | 规划中 | 手动显示树（单会话与父级并列/恢复），实施文档见上 |
+| v1.2.0 | 2026-11-30 | 已实现（未发布；单测 14 项通过，手动验收清单见 v1.2 节） |

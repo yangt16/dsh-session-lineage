@@ -15,6 +15,7 @@ DSH does not record the parent session of an ordinary conversation fork, so a pa
 - **Ancestor highlight** — hovering a child highlights its whole ancestor chain;
 - **Ordering** — siblings default to creation time (new forks last); roots too;
 - **Manual sibling order** — session 「…」/right-click menu: Move to top / Move up / Move down / Move to bottom, persisted;
+- **Detach one session from its parent** — session 「…」 menu: Detach from parent / Attach to parent; the row renders one level higher, next to its parent (its subtree follows), display-only — the inferred tree and session data are untouched;
 - **Collapse** — `▾ / ▸` on rows with children, expanded by default, state persisted, display-only;
 - **Open parent session** — jump from a child to its parent conversation from the same menu (requires DSH's workspace navigation service);
 - **Silent degradation** — unfamiliar DOM or failing API leaves the sidebar untouched; only Console warnings.
@@ -34,6 +35,7 @@ Requires DSH `>=0.2.2-rc.1 <0.3.0`.
 
 - Forks indent automatically, nothing to configure;
 - Reorder siblings from the session 「…」 menu;
+- To show one fork next to its parent instead of nested under it, use 「…」 → Detach from parent; use Attach to parent to undo;
 - Collapse a branch with the `▾` toggle.
 
 ## Known limitations
@@ -41,7 +43,7 @@ Requires DSH `>=0.2.2-rc.1 <0.3.0`.
 - Depends on the sidebar `data-row-key` DOM contract and the session event API; a DSH upgrade may break it (it degrades silently);
 - Only mounted rows are handled (5 per workspace by default, the rest behind "show more");
 - Only the workspace / workspace-tree sidebar views are handled;
-- No automatic renaming, no drag ordering (the native drag only changes DSH's own order, display order is owned by this plugin), no cross-workspace parent lines, no manual parent override;
+- No automatic renaming, no drag ordering (the native drag only changes DSH's own order, display order is owned by this plugin), no cross-workspace parent lines, no arbitrary manual parent override (detach only lifts one level and can be undone);
 - `dsh-session-groups` uses the same `order` mechanism — pick one; `dsh-session-fork-tree` should not be installed together;
 - Ambiguous candidates, a deleted parent or a parent moved out of the workspace render as roots.
 
@@ -53,7 +55,7 @@ Disable or uninstall the plugin and refresh the page: the sidebar returns to nat
 
 - **Host** (`lib/index.js`, `trail.js`, `lineage.js`, `fingerprint-store.js`): workspace membership from `workspaceRegistry`, live sessions from `sessions`, cold sessions from `sessionQuery.observeSession`; prefix hashes (capped at 8192 events) are cached in memory and on disk; owner-only `GET /api/session-lineage` and `GET/POST /api/session-lineage.state`;
 - **Client** (`lib/client.js`): same-origin fetch, CSS `order` for sorting, `--dsl-indent` for indentation, injected `▾/▸` toggles, `contextMenus` for sibling ordering and parent navigation;
-- **Data**: `$DSH_HOME/storages/session-lineage/` (`state.json`, `fingerprints.json`).
+- **Data**: `$DSH_HOME/storages/session-lineage/` (`state.json` with `order`, `collapsed`, `detached`, `display.numbers`; `fingerprints.json`).
 
 ## Update plan
 
