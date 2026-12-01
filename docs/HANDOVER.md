@@ -2,7 +2,7 @@
 
 > 给后续接手这个插件的人（或新会话里的 agent）。读完这一份就知道项目在哪、怎么跑、怎么发版、坑在哪。
 >
-> 最后更新：2026-11-30（v1.2.0 已实现、**未发布**；npm `latest` 仍为 1.1.2；awesome-dsh-plugin 收录 PR #20019 已提交）。
+> 最后更新：2026-12-01（v1.2.0 已发布；awesome-dsh-plugin 收录 PR #20019 已合并；官方目录已包含本插件）。
 
 ## 1. 项目是什么
 
@@ -14,7 +14,7 @@ DSH（DeepSeek Harness）侧栏插件：把**分叉出来的会话**按推断出
 - 本地开发目录：`D:\dsh插件开发\dsh-session-lineage`
 - DSH 版本基线：desktop `0.2.2-rc.5`（`engines.dsh: >=0.2.2-rc.1 <0.3.0`）
 
-## 2. 功能现状（v1.2.0，未发布）
+## 2. 功能现状（v1.2.0，已发布）
 
 - **推断父子**：不读 DSH 的父级字段（普通分叉没有），比较会话日志开头的继承前缀（`isSeeded` + `inheritedEventCount` + 累计 FNV-1a 哈希），任何入口（工具栏分叉 / Ctrl+Alt+F / dsh-synapse 分支）都能识别；
 - **显示**：父在前、子树连续；同级默认按创建时间；CSS `order` 重排（不搬 DOM）、`--dsl-indent` 缩进、每层导轨；
@@ -41,7 +41,7 @@ DSH（DeepSeek Harness）侧栏插件：把**分叉出来的会话**按推断出
 | `locale/{zh,en}.json` | 插件页标题/描述 |
 | `icon.svg` / `assets/icon-180.png` | 插件页 SVG 图标 / 市场卡片位图 |
 | `screenshots.json` | 市场详情页截图声明 |
-| `docs/ROADMAP.md` | 版本规划（v1.0.2/v1.0.3/v1.1.0 已发布；v1.2.0 已实现、未发布，实施段与实现说明见文档内） |
+| `docs/ROADMAP.md` | 版本规划（v1.0.2–v1.2.0 均已发布；后续 v1.3–v1.5 排期与实施说明见文档内） |
 | `docs/HANDOVER.md` | 本文 |
 | `.github/workflows/ci.yml` | push/PR：语法检查 + 单测 |
 | `.github/workflows/publish.yml` | 推 `v*` tag：单测 → npm 发布（Trusted Publisher/OIDC）→ 自动建 GitHub Release 并上传 tarball |
@@ -84,11 +84,11 @@ node --test --test-isolation=none   # 单测（14 项）
 4. GitHub Actions（`publish.yml`）自动：单测 → `npm publish --provenance`（Trusted Publisher，OIDC，**不需要 token**）→ `gh release create` 建 Release 并上传 `npm pack` 的 tarball；
 5. npm 的 `latest` 和 tarball 有**几分钟传播延迟**（版本 doc 先到、tarball 后到，偶发 5–10 分钟），以 `registry.npmjs.org/<pkg>` 的 `dist.tarball` 能下载为准。
 
-**当前状态（2026-11-30）**：v1.2.0 的代码、单测、`package.json` 版本、CHANGELOG、README 功能说明与本文档都已就绪，**只差按下面步骤提交/打 tag/发布**；README 安装命令仍指向 1.1.2（发布时改 1.2.0）。
+**当前状态（2026-12-01）**：v1.2.0 已通过 tag 自动发布（npm `latest=1.2.0`、GitHub Release + tarball 均可下载）；收录 PR 已合并，官方目录 `awesome-dsh-plugin.com/plugins.json` 已包含本插件；README 安装命令已指向 1.2.0。
 
 **紧急手动发布**（Actions 不可用）：`pnpm publish --access public --no-git-checks`，用一次性 token 写临时 `.npmrc`，发布后删除并 revoke；注意 npm 已限制 bypass-2FA token 的用途，优先修 Actions。
 
-**市场条目更新**：awesome 条目里的 `tarball:` 目前钉在 `v1.1.2`；发新版本后可选更新该字段（改 `data/plugins/yangt16__dsh-session-lineage.yml` 提 PR），npm 映射自动采集、无需改条目。
+**市场条目更新**：awesome 条目里的 `tarball:` 目前钉在 `v1.2.0`；发新版本后可选更新该字段（用 fork 的 `main` 改 `data/plugins/yangt16__dsh-session-lineage.yml` 后提 PR，PR 会自动更新），npm 映射自动采集、无需改条目。
 
 ## 6. 这台机器上的环境坑（很重要）
 
@@ -124,16 +124,16 @@ node --test --test-isolation=none   # 单测（14 项）
 
 ## 9. 下一步
 
-- **发布 v1.2.0**：先按 `docs/ROADMAP.md` 的 v1.2 验收清单手动过一遍（提升/恢复、编号、同级排序、悬停祖先链、折叠、中英文菜单），然后提交 → 打 tag `v1.2.0` → 推 tag（`publish.yml` 自动 npm 发布 + Release/tarball）；发布前把 `README.md` / `README.en.md` 安装命令里的 1.1.2 改成 1.2.0；
-- 待办：awesome PR #20019 等维护者 review/merge；合并后确认 dshmarket 能搜到，可把条目 `tarball:` 更新到 v1.2.0；
+- **v1.3.0（血缘正确性，建议下一步）**：`parentSession` header + 继承前缀双路径兜底、fork 子代 vs handoff 种子判定、排序模式切换（创建时间 / 最近更新）、README 版本×能力矩阵；详见 `docs/ROADMAP.md` 排期表；
+- 可选：Demo GIF 进 README、提交 dshbase/dshmarket.com 等目录、README 增加「为什么普通 fork 只有我们能识别」对比段（v1.3 之后做）；
 - 可选：删掉 npm 上旧的一次性 token；启用 npmmirror 同步；给 README 补更多截图（含「与父级并列」）；
-- 可选：给提升行加视觉提示（计划里的 `.dsl-detached`，v1.2 未做）。
+- 待观察：v1.3.1 的运行状态点依赖 client 状态源，先调研再决定；v1.4 的 `state.mounts` 与 `state.detached` 优先级待定（见 PLAN「待确认」）。
 
 ## 10. 快速自检清单
 
 - [ ] `node --test --test-isolation=none` 全绿（本机沙箱；CI 用普通 `node --test`）；
 - [ ] client 改动后侧栏行为正常（缩进/导轨/折叠/编号/菜单/悬停）；
-- [ ] v1.2 手动验收：「与父级并列显示 / 恢复为子会话」、提升后的编号与排序、悬停显示祖先链、中英文菜单；
+- [x] v1.2 手动验收：「与父级并列显示 / 恢复为子会话」、提升后的编号与排序、悬停显示祖先链、中英文菜单（2026-11-30 用户确认）；
 - [ ] 收起再展开侧栏后插件效果仍在（observer 修复项）；
 - [ ] 停用插件后侧栏完全恢复原生；
 - [ ] `git status` 干净、没有把 `_tmp*` / `*.tgz` 提交进去；
