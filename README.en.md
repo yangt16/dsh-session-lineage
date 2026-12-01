@@ -26,9 +26,9 @@ Requires DSH `>=0.2.2-rc.1 <0.3.0`.
 
 - **GitHub Release** (no npm needed):
   ```
-  dsh plugin --profile desktop add https://github.com/yangt16/dsh-session-lineage/releases/download/v1.2.2/dsh-session-lineage-1.2.2.tgz
+  dsh plugin --profile desktop add https://github.com/yangt16/dsh-session-lineage/releases/download/v1.2.3/dsh-session-lineage-1.2.3.tgz
   ```
-- **npm**: `dsh plugin --profile desktop add dsh-session-lineage@1.2.2`
+- **npm**: `dsh plugin --profile desktop add dsh-session-lineage@1.2.3`
 - Local development: install the repository directory through Plugin Manager, then refresh the page once.
 
 ## Compatibility (DSH version × capability)
@@ -81,8 +81,18 @@ The cost is stated up front: prefixes are compared up to 8192 events, and ambigu
 - Only mounted rows are handled (5 per workspace by default, the rest behind "show more");
 - Grouped sidebar views (workspaces and Ungrouped) are handled; the flat list and search are not;
 - No automatic renaming, no drag ordering (the native drag only changes DSH's own order, display order is owned by this plugin), no cross-workspace parent lines, no arbitrary manual parent override (detach only lifts one level and can be undone);
-- `dsh-session-groups` uses the same `order` mechanism — pick one; `dsh-session-fork-tree` should not be installed together;
+- Conflicts and coexistence with other sidebar plugins are listed in the next section;
 - Ambiguous candidates, a deleted parent or a parent moved out of the workspace render as roots.
+
+## Coexisting with other sidebar plugins
+
+| Plugin | Conflict | Advice |
+|---|---|---|
+| `dsh-session-groups` | reorders the same sidebar region through CSS `order` | pick one |
+| `dsh-better-workspace`, `dsh-workspace-plus`, `dsh-best-workspace`, `dsh-section`, `dsh-grouped-sessions`, `dsh-branch-workspace-folders`, `dsh-session-fork-tree` | rewrite sidebar order or DOM and write the native order back | do not enable together |
+| `dsh-session-timeline`, `dsh-conversation-map`, `dsh-agent-tree`, `dsh-synapse` | separate panels/canvas; they do not touch sidebar row order | can coexist |
+
+Based on the 2026-11 competitor survey and local testing; not re-tested against every plugin version. This plugin writes only its own `state.json`, never session data or workspace membership.
 
 ## Uninstall
 
@@ -96,4 +106,4 @@ Disable or uninstall the plugin and refresh the page: the sidebar returns to nat
 
 ## Update plan
 
-See [docs/ROADMAP.md](docs/ROADMAP.md). Released: v1.0.2, v1.0.3, v1.1.x, v1.2.0 (2026-11-30), v1.2.1 (2026-12-01 — dual-path lineage: old-fork `parentSession` with prefix fallback, plus the DSH version/capability matrix above), v1.2.2 (2026-12-01 — fingerprint-cache truncation fix, numbering only for rendered rows, Ungrouped support). Next: v1.2.3 large logs & engineering; v1.2.4 visuals/status is queued. v1.3.0 (arbitrary manual parent override) is deferred until there is real feedback.
+See [docs/ROADMAP.md](docs/ROADMAP.md). Released: v1.0.2, v1.0.3, v1.1.x, v1.2.0 (2026-11-30), v1.2.1 (2026-12-01 — dual-path lineage: old-fork `parentSession` with prefix fallback, plus the DSH version/capability matrix above), v1.2.2 (2026-12-01 — fingerprint-cache truncation fix, numbering only for rendered rows, Ungrouped support), v1.2.3 (2026-12-01 — pure display helpers with unit tests and a stress run, sidebar coexistence matrix; the planned cold-log incremental scan was dropped because DSH already caches cold logs and exposes no ranged read). Next: v1.2.4 visuals/status is queued. v1.3.0 (arbitrary manual parent override) is deferred until there is real feedback.
