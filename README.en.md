@@ -58,6 +58,23 @@ Notes:
 - To show one fork next to its parent instead of nested under it, use 「…」 → Detach from parent; use Attach to parent to undo;
 - Collapse a branch with the `▾` toggle.
 
+## Why only this plugin recognizes ordinary forks in the sidebar tree
+
+Current DSH (the 0.2.2 line) pins two facts:
+
+- An ordinary fork does **not** write `parentSession`, and the sidebar does not indent such rows itself — DSH's indentation applies only to `origin: 'subagent'` child rows, which the sidebar hides anyway;
+- So any scheme that reads a parent field sees nothing for ordinary forks; only comparing the **event prefix copied at fork time** identifies the parent.
+
+That is where this plugin differs:
+
+| Approach | Basis | Ordinary fork on current DSH |
+|---|---|---|
+| Read `parentSessionId` from the summary or `parentSession` from the header | The parent id DSH recorded | Ordinary forks have no such field → not recognized |
+| Read branch relations recorded by a client or plugin | That entry point's own data | Covers only its own entry point; another fork entry breaks the chain |
+| **This plugin** | The copied event prefix (cumulative hash) plus an old fork's `parentSession` | Recognized from any entry point: old forks use the parent id, new forks use the prefix |
+
+The cost is stated up front: prefixes are compared up to 8192 events, and ambiguous candidates render as roots (see "Known limitations") — which is also why this stays a display layer rather than an exact lineage database.
+
 ## Known limitations
 
 - Depends on the sidebar `data-row-key` DOM contract and the session event API; a DSH upgrade may break it (it degrades silently);
