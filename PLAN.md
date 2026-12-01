@@ -1,7 +1,8 @@
-# dsh-session-lineage（会话谱系）方案 v1.7
+# dsh-session-lineage（会话谱系）方案 v1.8
 
-状态：**v1 已交付并完成全部验收（2026-11-29）**——阶段 0–4 完成（Host 推断 / Client 渲染 / 打包安装 / 文档收尾），停止插件后侧栏完全恢复原生。
-v1.1 = 按 DSH 0.2.2-rc.5 官方源码核对后修订；v1.2 = 阶段 0/1 实测结论回填；v1.3 = 阶段 2 契约调研结论与实现方案；v1.4 = 阶段 2 实现与验收、拖拽取舍、README/locale 收尾；v1.5 = 层级区分增强（导轨/悬停祖先链/按钮）；v1.6 = 卸载还原验收通过、v1 交付；v1.7 = 三种分叉入口与跨工作区移动重算两项补测通过。
+状态：**v1.0.1–v1.2.0 已全部交付并发布；市场收录已合并（2026-12-01）**——核心功能（普通 fork 前缀推断 / 侧栏树 / 折叠 / 层级编号 / 手动显示树）、打包安装、发布自动化（Trusted Publisher + 自动 Release）、awesome-dsh-plugin 收录均已完成；后续 v1.3–v1.5 排期见 `docs/ROADMAP.md`。
+
+v1.1 = 按 DSH 0.2.2-rc.5 官方源码核对后修订；v1.2 = 阶段 0/1 实测结论回填；v1.3 = 阶段 2 契约调研结论与实现方案；v1.4 = 阶段 2 实现与验收、拖拽取舍、README/locale 收尾；v1.5 = 层级区分增强（导轨/悬停祖先链/按钮）；v1.6 = 卸载还原验收通过、v1 交付；v1.7 = 三种分叉入口与跨工作区移动重算两项补测通过；v1.8 = v1.0.2–v1.2.0 交付、发布链路与市场收录、竞品对标与后续排期回填。
 
 分阶段需求与验收清单：`REQUIREMENTS.md`。
 
@@ -176,9 +177,12 @@ dsh-session-lineage/
 
 ## 与现有插件的关系
 
-- **dsh-session-groups**：也在同一区域用 CSS `order` 排同一批行 → 两者打架。已决定：**停用 session-groups**（2026-11-29 已停用，分组数据保留、可随时恢复），由 lineage 接管缩进。
-- **dsh-session-fork-tree**：同类功能、不同数据源（它读 `parentSessionId`，普通分叉为 null；我们读日志前缀），不建议同时装；其客户端代码属改造档，不搬（见「可复用」）。
-- **dsh-synapse**：可以继续用它看地图，但本插件不读它的数据。注意 dsh-synapse 自己的地图里可能出现同一会话两行（它按全局 `dshSessionId` 找 thread，会话换工作区后旧 thread 残留），那是 dsh-synapse 的同步问题，与本插件无关。
+- **dsh-session-groups**：也在同一区域用 CSS `order` 排同一批行 → 两者打架。已停用（2026-11-29），由 lineage 接管缩进。
+- **dsh-session-fork-tree**：同类功能、不同数据源（它读 `SessionSummary.parentSessionId`，普通分叉为 null；我们读日志继承前缀），新版 DSH 下普通 fork 无效；不建议同时装；其客户端代码属改造档，不搬。
+- **dsh-branch-workspace-folders**：vendor 官方侧栏组件重写的重型方案，谱系同样依赖 `parentSession` header → 新版普通 fork 无效；与我们抢侧栏，不能同装。
+- **dsh-session-timeline**：同样从 `inherited` 物理痕迹推断 fork，但呈现为右侧时间线面板；可共存（v1.3.0 会借鉴其「header + 前缀双路径兜底」与「fork vs handoff 区分」）。
+- **dsh-synapse**：可以继续用它看地图，但本插件不读它的数据；其地图重复行问题与本插件无关。
+- **其它侧栏重排/分组类**（`dsh-better-workspace`、`dsh-workspace-plus`、`dsh-best-workspace`、`dsh-section`、`dsh-grouped-sessions`、`dsh-workspace-manager`、`dsh-workspace-session-drag`）：会与我们的 `order` 冲突，建议二选一；独立面板类（`dsh-conversation-map`、`dsh-agent-tree`、`dsh-flowglass`、`dsh-watcher` 等）可共存。
 
 ## 兼容与风险
 
@@ -221,6 +225,29 @@ dsh-session-lineage/
   - 「移动到工作区」三场景实测通过：只移子会话 → 子在新工作区按根显示；父子都移到同一新工作区 → 父为根、子自动恢复缩进；只移父 → 留在原工作区的子变根、不报错。
 - **未单独目视**：`计安_20261104` 的五分支界面（数据层已核对，同一渲染机制在 `计安_20261111` 等多层工作区实测）。
 
+## 交付与市场状态（2026-12-01）
+
+已发布版本（GitHub Release + npm，推 tag 自动发布）：
+
+| 版本 | 主要内容 |
+|---|---|
+| v1.0.1 | 首个正式版：前缀推断 / 缩进树 / 折叠 / 同级菜单 / 导轨 / 悬停祖先链 |
+| v1.0.2 | 侧栏重建修复、陈旧缓存刷新、指纹复用、i18n、样式 diff、state 修剪 |
+| v1.0.3 | 菜单「移到最前/最后」、打开父会话、英文 README、指纹磁盘缓存、CI/自动发布 |
+| v1.1.0 | 层级编号（默认显示、菜单开关、随排序实时重排；移除数量徽标） |
+| v1.1.1 / v1.1.2 | 发布链路验证：npm Trusted Publisher（OIDC）+ tag 触发自动建 Release/tarball |
+| v1.2.0 | 手动显示树：`state.detached`（与父级并列 / 恢复），子树跟随、编号/排序/悬停联动 |
+
+**发布链路**：推 `v*` tag → GitHub Actions 跑测试 → npm 发布（OIDC，无需 token）→ 自动建 Release 并上传 `npm pack` tarball。npm `latest` 与 tarball 有数分钟传播延迟，以 `registry.npmjs.org/<pkg>` 的 `dist.tarball` 可下载为准。
+
+**市场收录**：awesome-dsh-plugin PR **#20019 已合并**（维护者 `fkysly`，2026-11-30 16:34 UTC，merge commit `5a86a8f`）；条目 `data/plugins/yangt16__dsh-session-lineage.yml`（`category: session`，tarball 指向 v1.2.0）；官方目录 `awesome-dsh-plugin.com/plugins.json` 已包含本插件，dshmarket 与官方索引源可搜到。
+
+**竞品对标结论**（2026-12-01 全量目录 14,109 条）：
+
+- `dsh-session-fork-tree`、`dsh-branch-workspace-folders` 都依赖 `parentSession` header → **DSH 0.2.2 起新建的普通 fork 识别不了**（前者 3⭐/1517 下载，后者整侧栏重写）；
+- `dsh-session-timeline` 同样从 `inherited` 物理痕迹推断 fork，但呈现是右侧时间线面板；`dsh-session-tree`、`dsh-agent-tree` 面向 subagent 或名册组织架构；
+- 侧栏重排/分组类（`better-workspace`、`workspace-plus`、`best-workspace`、`section`、`grouped-sessions` 等）与我们抢 `order`，建议二选一；独立面板类（timeline、conversation-map、agent-tree、flowglass 等）可共存；
+- 可借鉴清单与排期见 `docs/ROADMAP.md`「排期（对标竞品后的路线）」：**v1.3.0 血缘正确性 → v1.3.1 视觉与状态 → v1.4.0 手动指定父级 → v1.5.0 大日志与工程化**。
 ## 验证标准
 
 - 计安_20261104：讲解 → AES流程 → ECB/CBC/CTR/GCM 自动缩进，全程无手动步骤；
@@ -255,7 +282,9 @@ dsh-session-lineage/
 
 ## 待确认
 
-无（确认后说「开工」即可开始）。
+- client 侧是否有公开的「session 运行状态」源（v1.3.1 的运行状态点 / 折叠上浮依赖它；拿不到就只做静态扇出数）；
+- v1.4.0「手动指定父级」的 `state.mounts` 与 v1.2 `state.detached` 的优先级与交互（建议 mounts 覆盖 detached）；
+- 是否把 `displayParents` / `computePlan` 抽成 `lib/display-tree.js` 以便单测（v1.5.0 工程化项，抽的话需避免 client 与测试两份实现漂移）。
 
 ## 变更记录
 
@@ -269,3 +298,4 @@ dsh-session-lineage/
 | 2026-11-29 | v1.5 | 按用户要求补层级区分（C/D/E）：折叠按钮增大/主题色、悬停祖先链高亮、每层淡导轨（替代原「不做连接线」决定）；同步更新 v1 范围与已确认；样式改动已验收。 |
 | 2026-11-29 | v1.6 | 卸载还原验收通过（停用后侧栏完全原生、重新启用后树恢复）；清理调研产物；文档补 v1 交付验收结论，v1 交付完成。 |
 | 2026-11-29 | v1.7 | 两项补充验收通过：三种分叉入口自动归位；跨工作区移动三场景（只移子 / 父子同移 / 只移父）谱系按新成员重算。总验收清单全部勾选（仅 20261104 界面未单独目视，数据层已核对）。 |
+| 2026-12-01 | v1.8 | 回填 v1.0.2–v1.2.0 交付记录；发布链路（Trusted Publisher + 自动 Release）与市场收录（awesome PR #20019 合并）；竞品对标结论与 v1.3–v1.5 排期；更新插件关系/待确认。 |
