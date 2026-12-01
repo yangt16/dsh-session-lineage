@@ -11,3 +11,7 @@ _tmp_*
 
 # pack artifacts
 *.tgz
+
+# 内部文档，不进版本库
+/PLAN.md
+/REQUIREMENTS.md
