@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-lineage",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "DSH sidebar session lineage: indent forked sessions under their parent, with collapsible branches and sibling ordering.",
   "type": "module",
   "main": "lib/index.js",

@@ -6,7 +6,7 @@
 
 ## 它解决什么问题
 
-DSH 原生分叉不会记录父会话 id，所以侧栏里父会话和分叉子会话是两条互不相干的平行行。本插件不看 DSH 的父级字段，而是比较会话日志开头的**继承前缀**（分叉时会原样复制父会话历史）：谁能解释子会话的前 N 个事件，谁就是父会话。因此**任何入口分叉**（工具栏分叉、dsh-synapse 分支、Ctrl+Alt+F）都会自动识别，无需手动补关系。
+DSH 原生分叉不会记录父会话 id，所以侧栏里父会话和分叉子会话是两条互不相干的平行行。本插件不依赖 DSH 是否记录了父级字段：**新版 fork 没有父级字段**，就比较会话日志开头的**继承前缀**（分叉时会原样复制父会话历史）——谁能解释子会话的前 N 个事件，谁就是父会话；**旧版 fork 保留了 `parentSession`**，则直接采用该父会话。因此**任何入口分叉**（工具栏分叉、dsh-synapse 分支、Ctrl+Alt+F）都会自动识别，无需手动补关系。
 
 ## 功能
 
@@ -33,12 +33,32 @@ DSH 原生分叉不会记录父会话 id，所以侧栏里父会话和分叉子�
 
 - **从 GitHub Release 安装**（不依赖 npm）：
   ```
-  dsh plugin --profile desktop add https://github.com/yangt16/dsh-session-lineage/releases/download/v1.2.0/dsh-session-lineage-1.2.0.tgz
+  dsh plugin --profile desktop add https://github.com/yangt16/dsh-session-lineage/releases/download/v1.2.1/dsh-session-lineage-1.2.1.tgz
   ```
-- **从 npm 安装**（发布后可用）：`dsh plugin --profile desktop add dsh-session-lineage@1.2.0`
+- **从 npm 安装**（发布后可用）：`dsh plugin --profile desktop add dsh-session-lineage@1.2.1`
 - 本地开发：通过插件管理器指向本仓库目录安装（`install_bundle`），或在 **Plugins** 页选择本目录；
 - 安装后刷新一次页面（client 半区需要重新引导）；
 - 停用/重新启用 bundle 可重载宿主半区；修改 `lib/client.js` 后刷新页面即可生效。
+
+## 兼容性（DSH 版本 × 能力）
+
+会话血缘的证据随 DSH 版本不同：
+
+- **当前 DSH（0.2.2 线）的普通 fork**：只复制父会话的事件前缀、不写 `parentSession`，只能靠日志开头的继承前缀识别；
+- **更早版本创建的 fork**：header 里可能保留 `parentSession`（DSH 称其为「历史普通 fork」），v1.2.1 起直接采用该父 ID，读不到父会话时再回退前缀推断；
+- **原生 subagent 子会话**（`origin: 'subagent'`）：DSH 侧栏自己隐藏这些行并渲染它们自己的血缘，插件不接管，也不会让它们占用层级编号。
+
+| DSH 版本 | 新 fork（无父 ID） | 旧 fork（带父 ID） | 原生 subagent 行 | 编号 / 折叠 / 排序 / 与父级并列 / 打开父会话 |
+|---|---|---|---|---|
+| `>=0.2.2-rc.1 <0.3.0`（当前支持范围，在 `0.2.2-rc.5` 实测） | ✅ 前缀哈希推断 | ✅ 父 ID 直连，失效时回退前缀（v1.2.1 起） | 由 DSH 侧栏隐藏，插件不接管 | ✅ |
+| `<0.2.2-rc.1` 或 `>=0.3.0` | ❌ 不支持：`engines.dsh` 阻止安装/激活 | — | — | — |
+
+补充说明：
+
+- 支持范围内除 `0.2.2-rc.5` 外的版本未逐个实测；
+- 新 fork 的继承前缀最多比较 8192 个事件（`HASH_CAP`），更长的前缀无法靠前缀识别；旧 fork 有父 ID 时不受这个上限影响；
+- 父会话被删除、移出工作区，或候选有歧义时，该分支按根显示、不缩进；
+- 插件只改显示，DSH 升级后侧栏 DOM 的 `data-row-key` 约定变化时可能失效（失效时静默不动）。
 
 ## 使用
 
@@ -69,7 +89,7 @@ DSH 原生分叉不会记录父会话 id，所以侧栏里父会话和分叉子�
 
 ## 实现摘要
 
-- **Host 半区**（`lib/index.js` / `trail.js` / `lineage.js`）：经 `workspaceRegistry` 取工作区会话，比较继承前缀（前缀累计哈希），推断父级并缓存；提供 `GET /api/session-lineage?workspaceId=…` 与 `GET/POST /api/session-lineage.state`（owner-only 自动认证）。
+- **Host 半区**（`lib/index.js` / `trail.js` / `lineage.js`）：经 `workspaceRegistry` 取工作区会话；普通旧 fork 的 `parentSession` 直接采用，其余按继承前缀（前缀累计哈希）推断父级并缓存；原生 subagent 行不进入谱系数据；提供 `GET /api/session-lineage?workspaceId=…` 与 `GET/POST /api/session-lineage.state`（owner-only 自动认证）。
 - **Client 半区**（`lib/client.js`）：同源拉取谱系，用 CSS `order` 排序、`--dsl-indent` 缩进、行内 `▾/▸` 按钮折叠、「…」菜单注册同级上移/下移。
 - **数据**：`$DSH_HOME/storages/session-lineage/state.json`（`order` 手动顺序 + `collapsed` 折叠状态 + `detached` 提升会话 + `display.numbers` 编号开关）。
 - **第三方代码**：未复用其它插件代码（仅借鉴了 `dsh-session-fork-tree` 与 `dsh-session-groups` 的实现思路与踩坑结论）。
@@ -80,7 +100,7 @@ DSH 原生分叉不会记录父会话 id，所以侧栏里父会话和分叉子�
 
 - **v1.0.2 / v1.0.3 / v1.1.x**：已发布（纯优化、体验向、层级编号、自动发布链路）；
 - **v1.2.0**：已发布（2026-11-30）——手动显示树（单会话「与父级并列显示 / 恢复为子会话」）；实现说明见 [docs/ROADMAP.md](docs/ROADMAP.md)，交接说明见 [docs/HANDOVER.md](docs/HANDOVER.md)；
-- **v1.2.1**：血缘正确性（`parentSession` + 前缀双路径兜底、fork/handoff 判定、排序模式切换、版本能力矩阵）；
+- **v1.2.1**：血缘正确性——旧版 fork 的 `parentSession` 直连（失效回退前缀）+ 本文的 DSH 版本兼容矩阵；原计划的 fork/handoff 判定经调研无 DSH 依据，排序模式切换本次不做；
 - **v1.2.2**：视觉与状态（圆角连接线、扇出徽标、折叠状态上浮）；
 - **v1.2.3**：大日志与工程化（增量扫描、client 单测、共存矩阵）；
 - **v1.3.0**：暂缓、先不做（手动指定父级等交互大项，等真实反馈再议）。

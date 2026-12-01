@@ -209,6 +209,105 @@ test('native subagent lineage never takes part', () => {
   assert.equal(parentOf(parents, 'seededSubagent'), null)
 })
 
+test('a historical fork uses its recorded parentSession', () => {
+  const events = rootEvents(6)
+  const parent = entry({ id: 'parent', createdAt: 100, events })
+  const oldFork = entry({
+    id: 'oldFork',
+    createdAt: 200,
+    n: 5,
+    isSeeded: true,
+    parentSession: 'parent',
+    events: forkEvents(events.slice(0, 5)),
+  })
+  const parents = inferParents(['parent', 'oldFork'], index([parent, oldFork]))
+  assert.equal(parentOf(parents, 'oldFork'), 'parent')
+})
+
+test('an inherited prefix larger than the hash cap uses the parentSession header', () => {
+  const parent = entry({ id: 'parent', createdAt: 100, events: rootEvents(3) })
+  const oldFork = entry({
+    id: 'bigFork',
+    createdAt: 200,
+    n: 9000,
+    isSeeded: true,
+    parentSession: 'parent',
+    events: rootEvents(3),
+  })
+  const parents = inferParents(['parent', 'bigFork'], index([parent, oldFork]))
+  assert.equal(parentOf(parents, 'bigFork'), 'parent')
+})
+
+test('an absent parentSession falls back to the inherited prefix', () => {
+  const events = rootEvents(10)
+  const root = entry({ id: 'root', createdAt: 100, events })
+  const oldFork = entry({
+    id: 'oldFork',
+    createdAt: 300,
+    n: 5,
+    isSeeded: true,
+    parentSession: 'archived',
+    events: forkEvents(events.slice(0, 5)),
+  })
+  const parents = inferParents(['root', 'oldFork'], index([root, oldFork]))
+  assert.equal(parentOf(parents, 'oldFork'), 'root')
+})
+
+test('a parentSession naming a hidden subagent degrades to a root', () => {
+  const events = rootEvents(4)
+  const subagent = entry({
+    id: 'subagent',
+    createdAt: 100,
+    isSeeded: false,
+    origin: 'subagent',
+    parentSession: 'owner',
+    events,
+  })
+  const oldFork = entry({
+    id: 'oldFork',
+    createdAt: 200,
+    n: 3,
+    isSeeded: true,
+    parentSession: 'subagent',
+    events: forkEvents(events.slice(0, 3)),
+  })
+  const parents = inferParents(['subagent', 'oldFork'], index([subagent, oldFork]))
+  assert.equal(parentOf(parents, 'oldFork'), null)
+})
+
+test('a historical fork can still be the parent of a newer fork', () => {
+  const parentEvents = rootEvents(10)
+  const root = entry({ id: 'root', createdAt: 100, events: parentEvents })
+  const oldForkEvents = forkEvents(parentEvents.slice(0, 5), [event('turn/start', 6, { turn: 1 })])
+  const oldFork = entry({
+    id: 'oldFork',
+    createdAt: 200,
+    n: 5,
+    isSeeded: true,
+    parentSession: 'root',
+    events: oldForkEvents,
+  })
+  const child = entry({
+    id: 'child',
+    createdAt: 300,
+    n: 7,
+    isSeeded: true,
+    events: forkEvents(oldForkEvents.slice(0, 7), [event('turn/start', 8, { turn: 2 })]),
+  })
+  const parents = inferParents(['root', 'oldFork', 'child'], index([root, oldFork, child]))
+  assert.equal(parentOf(parents, 'oldFork'), 'root')
+  assert.equal(parentOf(parents, 'child'), 'oldFork')
+})
+
+test('a parentSession cycle degrades instead of looping', () => {
+  const events = rootEvents(6)
+  const a = entry({ id: 'a', createdAt: 100, isSeeded: true, parentSession: 'b', events })
+  const b = entry({ id: 'b', createdAt: 200, isSeeded: true, parentSession: 'a', events })
+  const parents = inferParents(['a', 'b'], index([a, b]))
+  assert.equal(parentOf(parents, 'a'), null)
+  assert.equal(parentOf(parents, 'b'), 'a')
+})
+
 test('unseeded sessions are never inferred as children', () => {
   const events = rootEvents(6)
   const root = entry({ id: 'root', createdAt: 100, events })

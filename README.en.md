@@ -6,7 +6,7 @@ Indent forked sessions under their parent in the DSH sidebar: a lineage tree wit
 
 ## What it solves
 
-DSH does not record the parent session of an ordinary conversation fork, so a parent and its fork sit as unrelated rows in the sidebar. This plugin ignores DSH's parent field and compares the **inherited event prefix** that a fork copies from its parent: whichever session explains the child's first N events is its parent. Every fork entry point works (toolbar fork, `Ctrl+Alt+F`, `dsh-synapse` branches), with no manual linking.
+DSH does not record the parent session of an ordinary conversation fork, so a parent and its fork sit as unrelated rows in the sidebar. This plugin does not depend on whether DSH recorded a parent field: when a **new fork has none**, it compares the **inherited event prefix** that the fork copies from its parent — whichever session explains the child's first N events is its parent; when an **older fork kept `parentSession`**, that parent is used directly. Every fork entry point works (toolbar fork, `Ctrl+Alt+F`, `dsh-synapse` branches), with no manual linking.
 
 ## Features
 
@@ -26,10 +26,30 @@ Requires DSH `>=0.2.2-rc.1 <0.3.0`.
 
 - **GitHub Release** (no npm needed):
   ```
-  dsh plugin --profile desktop add https://github.com/yangt16/dsh-session-lineage/releases/download/v1.2.0/dsh-session-lineage-1.2.0.tgz
+  dsh plugin --profile desktop add https://github.com/yangt16/dsh-session-lineage/releases/download/v1.2.1/dsh-session-lineage-1.2.1.tgz
   ```
-- **npm**: `dsh plugin --profile desktop add dsh-session-lineage@1.2.0`
+- **npm**: `dsh plugin --profile desktop add dsh-session-lineage@1.2.1`
 - Local development: install the repository directory through Plugin Manager, then refresh the page once.
+
+## Compatibility (DSH version × capability)
+
+Lineage evidence depends on the DSH version that created the session:
+
+- **an ordinary fork made by current DSH (the 0.2.2 line)** — it copies the parent's event prefix but does not write `parentSession`, so only the inherited prefix identifies it;
+- **forks created by older versions** — the header may keep `parentSession` (DSH calls these "historical ordinary forks"); since v1.2.1 the plugin uses that parent id directly and falls back to the prefix only when the parent cannot be read;
+- **native subagent children** (`origin: 'subagent'`) — DSH's own sidebar hides these rows and renders their lineage; the plugin leaves them alone and they never consume a display number.
+
+| DSH version | New fork (no parent id) | Old fork (with parent id) | Native subagent rows | Numbers / collapse / ordering / detach / open parent |
+|---|---|---|---|---|
+| `>=0.2.2-rc.1 <0.3.0` (supported range, tested on `0.2.2-rc.5`) | ✅ prefix-hash inference | ✅ parent id used directly, prefix fallback when unreadable (v1.2.1+) | hidden by DSH's sidebar, not handled here | ✅ |
+| `<0.2.2-rc.1` or `>=0.3.0` | ❌ unsupported: `engines.dsh` blocks install/activation | — | — | — |
+
+Notes:
+
+- Versions in the supported range other than `0.2.2-rc.5` were not tested individually;
+- A new fork's inherited prefix is compared up to 8192 events (`HASH_CAP`); longer prefixes cannot be inferred, while an old fork's parent id is not subject to that cap;
+- A deleted parent, a parent moved out of the workspace, or ambiguous candidates render the branch as roots;
+- The plugin only changes display; a DSH upgrade that changes the sidebar's `data-row-key` contract can break it (it degrades silently).
 
 ## Usage
 
@@ -53,10 +73,10 @@ Disable or uninstall the plugin and refresh the page: the sidebar returns to nat
 
 ## Implementation
 
-- **Host** (`lib/index.js`, `trail.js`, `lineage.js`, `fingerprint-store.js`): workspace membership from `workspaceRegistry`, live sessions from `sessions`, cold sessions from `sessionQuery.observeSession`; prefix hashes (capped at 8192 events) are cached in memory and on disk; owner-only `GET /api/session-lineage` and `GET/POST /api/session-lineage.state`;
+- **Host** (`lib/index.js`, `trail.js`, `lineage.js`, `fingerprint-store.js`): workspace membership from `workspaceRegistry`, live sessions from `sessions`, cold sessions from `sessionQuery.observeSession`; an old ordinary fork's `parentSession` is used directly while the rest are inferred from inherited prefixes (capped at 8192 events), cached in memory and on disk; native subagent rows never enter the lineage data; owner-only `GET /api/session-lineage` and `GET/POST /api/session-lineage.state`;
 - **Client** (`lib/client.js`): same-origin fetch, CSS `order` for sorting, `--dsl-indent` for indentation, injected `▾/▸` toggles, `contextMenus` for sibling ordering and parent navigation;
 - **Data**: `$DSH_HOME/storages/session-lineage/` (`state.json` with `order`, `collapsed`, `detached`, `display.numbers`; `fingerprints.json`).
 
 ## Update plan
 
-See [docs/ROADMAP.md](docs/ROADMAP.md). Released: v1.0.2, v1.0.3, v1.1.x, v1.2.0 (2026-11-30). Next planned: v1.2.1 lineage correctness, v1.2.2 visuals/status, v1.2.3 large logs & engineering. v1.3.0 (arbitrary manual parent override) is deferred until there is real feedback.
+See [docs/ROADMAP.md](docs/ROADMAP.md). Released: v1.0.2, v1.0.3, v1.1.x, v1.2.0 (2026-11-30). Next: v1.2.1 — dual-path lineage (old-fork `parentSession` plus prefix fallback) and the DSH version/capability matrix above; the previously planned fork/handoff heuristic had no basis in DSH and the ordering-mode switch is not part of this release. Then v1.2.2 visuals/status and v1.2.3 large logs & engineering. v1.3.0 (arbitrary manual parent override) is deferred until there is real feedback.

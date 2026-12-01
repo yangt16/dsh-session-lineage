@@ -22,9 +22,9 @@ DSH（DeepSeek Harness）侧栏插件：把**分叉出来的会话**按推断出
 - 本地开发目录：`D:\dsh插件开发\dsh-session-lineage`
 - DSH 版本基线：desktop `0.2.2-rc.5`（`engines.dsh: >=0.2.2-rc.1 <0.3.0`）
 
-## 2. 当前功能（v1.2.0）
+## 2. 当前功能（v1.2.0 已发布 + v1.2.1 待发版）
 
-- **推断父子**：不读 DSH 的父级字段（普通分叉没有），比较会话日志开头的继承前缀（`isSeeded` + `inheritedEventCount` + 累计 FNV-1a 哈希），任何入口（工具栏分叉 / Ctrl+Alt+F / dsh-synapse 分支）都能识别；
+- **推断父子**：新版普通分叉不写父级字段，比较会话日志开头的继承前缀（`isSeeded` + `inheritedEventCount` + 累计 FNV-1a 哈希）；老版本建的 fork 若带 `parentSession`，v1.2.1 起直接采用该父 ID（父级不可用时回退前缀推断）。原生 subagent 行（`origin:'subagent'`）由 DSH 侧栏隐藏，不参与谱系、也不占层级编号；任何入口（工具栏分叉 / Ctrl+Alt+F / dsh-synapse 分支）都能识别；
 - **显示**：父在前、子树连续；同级默认按创建时间；CSS `order` 重排（不搬 DOM）、`--dsl-indent` 缩进、每层导轨；
 - **折叠**：有子分支的行 `▾/▸`，默认展开，`state.collapsed` 持久化；
 - **同级排序**：会话「…」菜单「移到最前 / 同级上移 / 同级下移 / 移到最后」，写 `state.order`；
@@ -38,12 +38,12 @@ DSH（DeepSeek Harness）侧栏插件：把**分叉出来的会话**按推断出
 | 路径 | 作用 |
 |---|---|
 | `lib/index.js` | host 半区入口：Cordis 插件（`name/inject/apply`），注册 `GET /api/session-lineage`、`GET/POST /api/session-lineage.state`（Connection 自动认证） |
-| `lib/trail.js` | `LineageIndex`：工作区成员读取、live/cold 会话指纹、磁盘缓存加载与过期重读、推断入口 |
-| `lib/lineage.js` | 纯函数：`canonicalEvent` / `prefixHashes` / `inferParents`（可单测） |
+| `lib/trail.js` | `LineageIndex`：工作区成员读取（过滤隐藏 subagent 行）、live/cold 会话指纹、磁盘缓存加载与过期重读、推断入口 |
+| `lib/lineage.js` | 纯函数：`canonicalEvent` / `prefixHashes` / `inferParents`（双路径 + 防环，可单测） |
 | `lib/state-store.js` | `state.json` 读写（归一化、原子写、`.bak`、容量上限）；`order` / `collapsed` / `detached` / `display.numbers` 归一化 |
 | `lib/fingerprint-store.js` | 指纹磁盘缓存 `fingerprints.json`（base64 紧凑编码，可丢弃重建） |
 | `lib/client.js` | 浏览器半区（约 1200 行）：拉谱系、算显示树（含 `detached`）、CSS 排序/缩进/导轨、折叠、编号、菜单、悬停高亮、observer、卸载清理 |
-| `test/lineage.test.mjs` | 推断/哈希/state 归一化单测（11 项） |
+| `test/lineage.test.mjs` | 推断/哈希/state 归一化单测（18 项：含旧 fork 父 ID、超 8192 前缀、孤儿回退、subagent、防环） |
 | `test/fingerprint.test.mjs` | 指纹编解码单测（2 项） |
 | `locale/{zh,en}.json` | 插件页标题/描述 |
 | `icon.svg` / `assets/icon-180.png` | 插件页 SVG 图标 / 市场卡片位图 |
@@ -114,7 +114,7 @@ node --test --test-isolation=none   # 单测（本机沙箱；CI 用 node --test
 
 - 依赖侧栏 `data-row-key` 契约与会话事件接口，DSH 升级可能失效（失效时静默不动）；
 - 只处理已挂载的行（每工作区默认 5 行，展开「显示更多」后自动补排）；只处理「按工作区 / 工作区树」视图；
-- 推断歧义、父会话被删除或移出工作区 → 显示为根；前缀超过 8192 事件的会话只哈希前 8192 个事件；
+- 推断歧义、父会话被删除或移出工作区 → 显示为根；前缀超过 8192 事件的新 fork 无法靠前缀识别（老 fork 有 `parentSession` 时不受此限，v1.2.1+）；
 - 与其它**改侧栏顺序/DOM** 的插件冲突（`dsh-session-groups`（如仍存在）、`dsh-better-workspace`、`dsh-workspace-plus`、`dsh-best-workspace`、`dsh-section`、`dsh-grouped-sessions`、`dsh-branch-workspace-folders`、`dsh-session-fork-tree` 的顺序回写）——建议二选一；
 - 可共存：`dsh-session-timeline`、`dsh-conversation-map`、`dsh-agent-tree`、`dsh-synapse` 等独立面板插件。
 
@@ -129,7 +129,7 @@ node --test --test-isolation=none   # 单测（本机沙箱；CI 用 node --test
 
 ## 10. 待办（详见 docs/ROADMAP.md）
 
-- **v1.2.1（下一步，patch）**：血缘正确性——`parentSession` + 前缀双路径兜底、fork 子代 vs handoff 种子判定、排序模式切换（创建时间/最近更新）、README 版本×能力矩阵；
+- **v1.2.1（代码已完成，待发版，patch）**：① 双路径血缘兜底（已实现：普通旧 fork 的 `parentSession` 直连 + 缺失时回退前缀，含 origin 判定、隐藏 subagent 过滤、防环）+ ④ README 中英文「DSH 版本 × 能力」矩阵（已实现）；②fork/handoff 种子判定经调研无 DSH 依据、③排序模式切换本次不做；
 - **v1.2.2（保留排期，patch）**：视觉与状态——圆角肘形连接线（可选）、父行扇出徽标 `⑂N`、折叠父行后代状态上浮（先调研 client 状态源）；
 - **v1.2.3（patch）**：大日志与工程化——冷会话增量扫描、client 纯函数抽取 + 单测/压测、冲突/共存矩阵文档化；
 - **v1.3.0：暂缓、先不做**（手动指定父级 + 定位跳转，等真实反馈再议）；
