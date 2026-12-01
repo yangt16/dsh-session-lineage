@@ -41,7 +41,7 @@ DSH（DeepSeek Harness）侧栏插件：把**分叉出来的会话**按推断出
 | `locale/{zh,en}.json` | 插件页标题/描述 |
 | `icon.svg` / `assets/icon-180.png` | 插件页 SVG 图标 / 市场卡片位图 |
 | `screenshots.json` | 市场详情页截图声明 |
-| `docs/ROADMAP.md` | 版本规划（v1.0.2–v1.2.0 均已发布；后续 v1.3–v1.5 排期与实施说明见文档内） |
+| `docs/ROADMAP.md` | 版本规划（v1.0.2–v1.2.0 均已发布；后续 v1.2.1–v1.3.0 排期与实施说明见文档内） |
 | `docs/HANDOVER.md` | 本文 |
 | `.github/workflows/ci.yml` | push/PR：语法检查 + 单测 |
 | `.github/workflows/publish.yml` | 推 `v*` tag：单测 → npm 发布（Trusted Publisher/OIDC）→ 自动建 GitHub Release 并上传 tarball |
@@ -72,7 +72,7 @@ node --test --test-isolation=none   # 单测（14 项）
 
 ## 5. 发版流程（当前全自动）
 
-1. 改 `package.json` 版本（语义化）+ 写 `CHANGELOG.md` + 把 `README.md` / `README.en.md` 安装命令里的版本号（GitHub Release URL 与 npm 版本）改成新版本；
+1. 改 `package.json` 版本 + 写 `CHANGELOG.md`（**版本策略：小更新只加末位 v1.2.1/1.2.2，大更新才升中间位 v1.3.0**） + 把 `README.md` / `README.en.md` 安装命令里的版本号（GitHub Release URL 与 npm 版本）改成新版本；
 2. 提交并推送 `main`；
 3. 打 tag 并推送：
    ```powershell
@@ -124,10 +124,10 @@ node --test --test-isolation=none   # 单测（14 项）
 
 ## 9. 下一步
 
-- **v1.3.0（血缘正确性，建议下一步）**：`parentSession` header + 继承前缀双路径兜底、fork 子代 vs handoff 种子判定、排序模式切换（创建时间 / 最近更新）、README 版本×能力矩阵；详见 `docs/ROADMAP.md` 排期表；
+- **v1.2.1（血缘正确性，建议下一步；小更新走 patch）**：`parentSession` header + 继承前缀双路径兜底、fork 子代 vs handoff 种子判定、排序模式切换（创建时间 / 最近更新）、README 版本×能力矩阵；详见 `docs/ROADMAP.md` 排期表；
 - 可选：Demo GIF 进 README、提交 dshbase/dshmarket.com 等目录、README 增加「为什么普通 fork 只有我们能识别」对比段（v1.3 之后做）；
 - 可选：删掉 npm 上旧的一次性 token；启用 npmmirror 同步；给 README 补更多截图（含「与父级并列」）；
-- 待观察：v1.3.1 的运行状态点依赖 client 状态源，先调研再决定；v1.4 的 `state.mounts` 与 `state.detached` 优先级待定（见 PLAN「待确认」）。
+- 待观察：v1.2.2 的运行状态点依赖 client 状态源，先调研再决定；v1.3.0 的 `state.mounts` 与 `state.detached` 优先级待定（见 PLAN「待确认」）。
 
 ## 10. 快速自检清单
 
