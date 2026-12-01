@@ -10,7 +10,7 @@ DSH（DeepSeek Harness）侧栏插件：把**分叉出来的会话**按推断出
 
 - 仓库：https://github.com/yangt16/dsh-session-lineage
 - npm：`dsh-session-lineage`（npm 最新 1.1.2；仓库已实现 1.2.0，待发布，MIT）
-- 市场收录：awesome-dsh-plugin PR #20019（`data/plugins/yangt16__dsh-session-lineage.yml`，`category: session`）
+- 市场收录：**已合并**（awesome-dsh-plugin PR #20019，由维护者 `fkysly` 于 2026-11-30 16:34 UTC 合并进 `main`，merge commit `5a86a8f`；条目 `data/plugins/yangt16__dsh-session-lineage.yml`，`category: session`，tarball 指向 v1.2.0）
 - 本地开发目录：`D:\dsh插件开发\dsh-session-lineage`
 - DSH 版本基线：desktop `0.2.2-rc.5`（`engines.dsh: >=0.2.2-rc.1 <0.3.0`）
 
