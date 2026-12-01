@@ -125,9 +125,11 @@ node --test --test-isolation=none   # 单测（14 项）
 ## 9. 下一步
 
 - **v1.2.1（血缘正确性，建议下一步；小更新走 patch）**：`parentSession` header + 继承前缀双路径兜底、fork 子代 vs handoff 种子判定、排序模式切换（创建时间 / 最近更新）、README 版本×能力矩阵；详见 `docs/ROADMAP.md` 排期表；
-- 可选：Demo GIF 进 README、提交 dshbase/dshmarket.com 等目录、README 增加「为什么普通 fork 只有我们能识别」对比段（v1.3 之后做）；
-- 可选：删掉 npm 上旧的一次性 token；启用 npmmirror 同步；给 README 补更多截图（含「与父级并列」）；
-- 待观察：v1.2.2 的运行状态点依赖 client 状态源，先调研再决定；v1.3.0 的 `state.mounts` 与 `state.detached` 优先级待定（见 PLAN「待确认」）。
+- **v1.2.2（视觉与状态，按排期保留）**：圆角肘形连接线、父行扇出徽标 `⑂N`、折叠父行的后代状态上浮（先调研 client 状态源，拿不到就只做静态扇出数）；
+- **v1.2.3（大日志与工程化）**：冷会话增量扫描（stat mtime/尺寸只解新增）、client 纯函数抽取 + 单测/压测、冲突/共存矩阵文档化；
+- **v1.3.0 暂缓（先不做）**：手动指定父级与「定位 / 跳到最近活动轮次」保留在 backlog，等真实反馈（推断歧义、用户主动要求手动挂载）再启动；届时需定义 `state.mounts` 与 `state.detached` 的优先级，并按版本策略升 minor；
+- 可选：Demo GIF 进 README、提交 dshbase/dshmarket.com 等目录、README 增加「为什么普通 fork 只有我们能识别」对比段；
+- 可选：删掉 npm 上旧的一次性 token；启用 npmmirror 同步；给 README 补更多截图（含「与父级并列」）。
 
 ## 10. 快速自检清单
 

@@ -33,9 +33,9 @@ DSH 原生分叉不会记录父会话 id，所以侧栏里父会话和分叉子�
 
 - **从 GitHub Release 安装**（不依赖 npm）：
   ```
-  dsh plugin --profile desktop add https://github.com/yangt16/dsh-session-lineage/releases/download/v1.1.2/dsh-session-lineage-1.1.2.tgz
+  dsh plugin --profile desktop add https://github.com/yangt16/dsh-session-lineage/releases/download/v1.2.0/dsh-session-lineage-1.2.0.tgz
   ```
-- **从 npm 安装**（发布后可用）：`dsh plugin --profile desktop add dsh-session-lineage@1.1.2`
+- **从 npm 安装**（发布后可用）：`dsh plugin --profile desktop add dsh-session-lineage@1.2.0`
 - 本地开发：通过插件管理器指向本仓库目录安装（`install_bundle`），或在 **Plugins** 页选择本目录；
 - 安装后刷新一次页面（client 半区需要重新引导）；
 - 停用/重新启用 bundle 可重载宿主半区；修改 `lib/client.js` 后刷新页面即可生效。
@@ -79,4 +79,8 @@ DSH 原生分叉不会记录父会话 id，所以侧栏里父会话和分叉子�
 后续版本的详细计划、改动点与验收方式见 [docs/ROADMAP.md](docs/ROADMAP.md)：
 
 - **v1.0.2 / v1.0.3 / v1.1.x**：已发布（纯优化、体验向、层级编号、自动发布链路）；
-- **v1.2.0**：已实现、待发布——手动显示树（单会话「与父级并列显示 / 恢复为子会话」）；实施与实现说明见 [docs/ROADMAP.md](docs/ROADMAP.md)，交接说明见 [docs/HANDOVER.md](docs/HANDOVER.md)。
+- **v1.2.0**：已发布（2026-11-30）——手动显示树（单会话「与父级并列显示 / 恢复为子会话」）；实现说明见 [docs/ROADMAP.md](docs/ROADMAP.md)，交接说明见 [docs/HANDOVER.md](docs/HANDOVER.md)；
+- **v1.2.1**：血缘正确性（`parentSession` + 前缀双路径兜底、fork/handoff 判定、排序模式切换、版本能力矩阵）；
+- **v1.2.2**：视觉与状态（圆角连接线、扇出徽标、折叠状态上浮）；
+- **v1.2.3**：大日志与工程化（增量扫描、client 单测、共存矩阵）；
+- **v1.3.0**：暂缓、先不做（手动指定父级等交互大项，等真实反馈再议）。

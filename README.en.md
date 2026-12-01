@@ -26,9 +26,9 @@ Requires DSH `>=0.2.2-rc.1 <0.3.0`.
 
 - **GitHub Release** (no npm needed):
   ```
-  dsh plugin --profile desktop add https://github.com/yangt16/dsh-session-lineage/releases/download/v1.1.2/dsh-session-lineage-1.1.2.tgz
+  dsh plugin --profile desktop add https://github.com/yangt16/dsh-session-lineage/releases/download/v1.2.0/dsh-session-lineage-1.2.0.tgz
   ```
-- **npm**: `dsh plugin --profile desktop add dsh-session-lineage@1.1.2`
+- **npm**: `dsh plugin --profile desktop add dsh-session-lineage@1.2.0`
 - Local development: install the repository directory through Plugin Manager, then refresh the page once.
 
 ## Usage
@@ -59,4 +59,4 @@ Disable or uninstall the plugin and refresh the page: the sidebar returns to nat
 
 ## Update plan
 
-See [docs/ROADMAP.md](docs/ROADMAP.md).
+See [docs/ROADMAP.md](docs/ROADMAP.md). Released: v1.0.2, v1.0.3, v1.1.x, v1.2.0 (2026-11-30). Next planned: v1.2.1 lineage correctness, v1.2.2 visuals/status, v1.2.3 large logs & engineering. v1.3.0 (arbitrary manual parent override) is deferred until there is real feedback.
