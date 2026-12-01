@@ -26,9 +26,9 @@ Requires DSH `>=0.2.2-rc.1 <0.3.0`.
 
 - **GitHub Release** (no npm needed):
   ```
-  dsh plugin --profile desktop add https://github.com/yangt16/dsh-session-lineage/releases/download/v1.2.1/dsh-session-lineage-1.2.1.tgz
+  dsh plugin --profile desktop add https://github.com/yangt16/dsh-session-lineage/releases/download/v1.2.2/dsh-session-lineage-1.2.2.tgz
   ```
-- **npm**: `dsh plugin --profile desktop add dsh-session-lineage@1.2.1`
+- **npm**: `dsh plugin --profile desktop add dsh-session-lineage@1.2.2`
 - Local development: install the repository directory through Plugin Manager, then refresh the page once.
 
 ## Compatibility (DSH version × capability)
@@ -79,7 +79,7 @@ The cost is stated up front: prefixes are compared up to 8192 events, and ambigu
 
 - Depends on the sidebar `data-row-key` DOM contract and the session event API; a DSH upgrade may break it (it degrades silently);
 - Only mounted rows are handled (5 per workspace by default, the rest behind "show more");
-- Only the workspace / workspace-tree sidebar views are handled;
+- Grouped sidebar views (workspaces and Ungrouped) are handled; the flat list and search are not;
 - No automatic renaming, no drag ordering (the native drag only changes DSH's own order, display order is owned by this plugin), no cross-workspace parent lines, no arbitrary manual parent override (detach only lifts one level and can be undone);
 - `dsh-session-groups` uses the same `order` mechanism — pick one; `dsh-session-fork-tree` should not be installed together;
 - Ambiguous candidates, a deleted parent or a parent moved out of the workspace render as roots.
@@ -96,4 +96,4 @@ Disable or uninstall the plugin and refresh the page: the sidebar returns to nat
 
 ## Update plan
 
-See [docs/ROADMAP.md](docs/ROADMAP.md). Released: v1.0.2, v1.0.3, v1.1.x, v1.2.0 (2026-11-30), v1.2.1 (2026-12-01 — dual-path lineage: old-fork `parentSession` with prefix fallback, plus the DSH version/capability matrix above). The previously planned fork/handoff heuristic had no basis in DSH and the ordering-mode switch is not part of this release. Next: v1.2.2 visuals/status and v1.2.3 large logs & engineering. v1.3.0 (arbitrary manual parent override) is deferred until there is real feedback.
+See [docs/ROADMAP.md](docs/ROADMAP.md). Released: v1.0.2, v1.0.3, v1.1.x, v1.2.0 (2026-11-30), v1.2.1 (2026-12-01 — dual-path lineage: old-fork `parentSession` with prefix fallback, plus the DSH version/capability matrix above), v1.2.2 (2026-12-01 — fingerprint-cache truncation fix, numbering only for rendered rows, Ungrouped support). Next: v1.2.3 large logs & engineering; v1.2.4 visuals/status is queued. v1.3.0 (arbitrary manual parent override) is deferred until there is real feedback.

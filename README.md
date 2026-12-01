@@ -33,9 +33,9 @@ DSH 原生分叉不会记录父会话 id，所以侧栏里父会话和分叉子�
 
 - **从 GitHub Release 安装**（不依赖 npm）：
   ```
-  dsh plugin --profile desktop add https://github.com/yangt16/dsh-session-lineage/releases/download/v1.2.1/dsh-session-lineage-1.2.1.tgz
+  dsh plugin --profile desktop add https://github.com/yangt16/dsh-session-lineage/releases/download/v1.2.2/dsh-session-lineage-1.2.2.tgz
   ```
-- **从 npm 安装**（发布后可用）：`dsh plugin --profile desktop add dsh-session-lineage@1.2.1`
+- **从 npm 安装**（发布后可用）：`dsh plugin --profile desktop add dsh-session-lineage@1.2.2`
 - 本地开发：通过插件管理器指向本仓库目录安装（`install_bundle`），或在 **Plugins** 页选择本目录；
 - 安装后刷新一次页面（client 半区需要重新引导）；
 - 停用/重新启用 bundle 可重载宿主半区；修改 `lib/client.js` 后刷新页面即可生效。
@@ -94,7 +94,7 @@ DSH 0.2.2 线的行为决定了几件事：
 
 - 依赖侧栏 DOM 的 `data-row-key` 约定与会话事件接口，DSH 升级可能失效（失效时静默不动）；
 - 只处理**已挂载**的会话行：每个工作区默认只渲染 5 行，其余在「显示更多」后面；展开后会自动补排；
-- 只处理「按工作区 / 工作区树」视图，单列表和搜索结果不处理；
+- 只处理侧栏的**分组视图**（工作区与「未分组」）；单列表和搜索结果不处理；
 - 不做：自动改名、拖拽排序、跨工作区父子线、手动指定任意父级（「与父级并列显示」只在显示树上提升一级，可恢复）；
 - **原生拖拽不会改变显示顺序**：插件用 CSS `order` 控制显示排序（v1 明确不做拖拽），拖拽只影响 DSH 原生持久顺序，显示仍以插件的排序为准；
 - 与 `dsh-session-groups`（同区域 `order` 重排）二选一；与 `dsh-session-fork-tree` 不要同时安装；
@@ -118,6 +118,7 @@ DSH 0.2.2 线的行为决定了几件事：
 - **v1.0.2 / v1.0.3 / v1.1.x**：已发布（纯优化、体验向、层级编号、自动发布链路）；
 - **v1.2.0**：已发布（2026-11-30）——手动显示树（单会话「与父级并列显示 / 恢复为子会话」）；实现说明见 [docs/ROADMAP.md](docs/ROADMAP.md)，交接说明见 [docs/HANDOVER.md](docs/HANDOVER.md)；
 - **v1.2.1**：已发布（2026-12-01）——旧版 fork 的 `parentSession` 直连（失效回退前缀）+ 本文的 DSH 版本兼容矩阵；原计划的 fork/handoff 判定经调研无 DSH 依据，排序模式切换未做；
-- **v1.2.2**：视觉与状态（圆角连接线、扇出徽标、折叠状态上浮）；
-- **v1.2.3**：大日志与工程化（增量扫描、client 单测、共存矩阵）；
+- **v1.2.2**：已发布（2026-12-01）——修复分叉识别缓存截断导致的父子丢失、编号只统计当前渲染行（归档隐藏不占号），新增「未分组」支持；
+- **v1.2.3**：大日志与工程化（冷会话增量扫描、client 纯函数抽取 + 单测/压测、冲突/共存矩阵文档化）；
+- **v1.2.4**：视觉与状态（圆角连接线、扇出徽标、折叠状态上浮；待排期）；
 - **v1.3.0**：暂缓、先不做（手动指定父级等交互大项，等真实反馈再议）。

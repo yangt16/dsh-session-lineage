@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { inferParents, prefixHashes } from '../lib/lineage.js'
+import { extendPrefixHashes, HASH_CAP, inferParents, prefixHashes } from '../lib/lineage.js'
 import { emptyState, normalizeState } from '../lib/state-store.js'
 
 /**
@@ -87,6 +87,42 @@ test('prefixHashes accumulates over the prefix', () => {
   const firstThree = prefixHashes(events.slice(0, 3))
   assert.equal(hashes[2], firstThree[2])
   assert.notEqual(hashes[3], firstThree[2])
+})
+
+test('extendPrefixHashes continues a fingerprint from its last hash', () => {
+  const events = rootEvents(6)
+  const full = prefixHashes(events)
+  const short = prefixHashes(events.slice(0, 2))
+  const extended = extendPrefixHashes(short, events)
+  assert.deepEqual([...extended], [...full])
+  assert.equal(extendPrefixHashes(full, events), full)
+})
+
+test('extendPrefixHashes stops at the hash cap', () => {
+  const events = rootEvents(HASH_CAP + 2)
+  const extended = extendPrefixHashes(prefixHashes(events.slice(0, 3)), events)
+  assert.equal(extended.length, HASH_CAP)
+  assert.equal(extended[HASH_CAP - 1], prefixHashes(events)[HASH_CAP - 1])
+})
+
+test('a truncated candidate only explains a later fork once extended', () => {
+  const events = rootEvents(10)
+  const truncated = {
+    header: { id: 'parent', createdAt: 100, isSeeded: false },
+    n: 0,
+    eventCount: 10,
+    hashes: prefixHashes(events.slice(0, 3)),
+  }
+  const child = entry({
+    id: 'child',
+    createdAt: 200,
+    n: 7,
+    isSeeded: true,
+    events: forkEvents(events.slice(0, 7)),
+  })
+  assert.equal(parentOf(inferParents(['parent', 'child'], index([truncated, child])), 'child'), null)
+  const fixed = { ...truncated, hashes: extendPrefixHashes(truncated.hashes, events) }
+  assert.equal(parentOf(inferParents(['parent', 'child'], index([fixed, child])), 'child'), 'parent')
 })
 
 test('a single candidate becomes the parent', () => {
