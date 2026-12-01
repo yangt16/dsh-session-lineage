@@ -4,7 +4,7 @@
 >
 > **最后更新：2026-12-01**。旧版已归档：[docs/HANDOVER-2026-11-30.md](HANDOVER-2026-11-30.md)（已完成，仅历史参考）。
 >
-> **基线：v1.2.2**（npm `latest` = 1.2.2；GitHub tag/Release `v1.2.2` + tarball；awesome-dsh-plugin 市场已收录）。
+> **基线：v1.2.3**（npm `latest` = 1.2.3；GitHub tag/Release `v1.2.3` + tarball；awesome-dsh-plugin 市场已收录）。
 
 ## 0. 新窗口起步（给新会话的 agent）
 
@@ -17,12 +17,12 @@
 DSH（DeepSeek Harness）侧栏插件：把**分叉出来的会话**按推断出的父子关系缩进成树，可折叠、可排序、显示层级编号、可单会话提升/恢复。**只改显示**，不写会话数据、不搬会话、不改工作区归属。
 
 - 仓库：https://github.com/yangt16/dsh-session-lineage
-- npm：`dsh-session-lineage`（最新 **1.2.2**，MIT）
+- npm：`dsh-session-lineage`（最新 **1.2.3**，MIT）
 - 市场收录：**已合并**（awesome-dsh-plugin PR #20019，维护者 `fkysly` 于 2026-11-30 16:34 UTC 合并，merge commit `5a86a8f`；官方目录 `awesome-dsh-plugin.com/plugins.json` 已包含本插件，`category: session`）
 - 本地开发目录：`D:\dsh插件开发\dsh-session-lineage`
 - DSH 版本基线：desktop `0.2.2-rc.5`（`engines.dsh: >=0.2.2-rc.1 <0.3.0`）
 
-## 2. 当前功能（v1.2.2）
+## 2. 当前功能（v1.2.3）
 
 - **推断父子**：新版普通分叉不写父级字段，比较会话日志开头的继承前缀（`isSeeded` + `inheritedEventCount` + 累计 FNV-1a 哈希）；老版本建的 fork 若带 `parentSession`，v1.2.1 起直接采用该父 ID（父级不可用时回退前缀推断）。原生 subagent 行（`origin:'subagent'`）由 DSH 侧栏隐藏，不参与谱系、也不占层级编号；任何入口（工具栏分叉 / Ctrl+Alt+F / dsh-synapse 分支）都能识别；
 - **显示**：父在前、子树连续；同级默认按创建时间；CSS `order` 重排（不搬 DOM）、`--dsl-indent` 缩进、每层导轨；
@@ -43,8 +43,9 @@ DSH（DeepSeek Harness）侧栏插件：把**分叉出来的会话**按推断出
 | `lib/lineage.js` | 纯函数：`canonicalEvent` / `prefixHashes` / `extendPrefixHashes` / `inferParents`（双路径 + 防环，可单测） |
 | `lib/state-store.js` | `state.json` 读写（归一化、原子写、`.bak`、容量上限）；`order` / `collapsed` / `detached` / `display.numbers` 归一化 |
 | `lib/fingerprint-store.js` | 指纹磁盘缓存 `fingerprints.json`（base64 紧凑编码，可丢弃重建） |
-| `lib/client.js` | 浏览器半区（约 1220 行）：拉谱系（含未分组）、算显示树（含 `detached`）、CSS 排序/缩进/导轨、折叠、按渲染行编号、菜单、悬停高亮、observer、卸载清理 |
+| `lib/client.js` | 浏览器半区（约 1245 行）：拉谱系（含未分组）、算显示树（含 `detached`）、CSS 排序/缩进/导轨、折叠、按渲染行编号、菜单、悬停高亮、observer、卸载清理；纯函数（`displayParents`/`computePlan`/排序/编号）在文件顶层，Node 测试可经 `globalThis.__DSH_SESSION_LINEAGE_TEST__` 导入 |
 | `test/lineage.test.mjs` | 推断/哈希/state 归一化单测（21 项：含旧 fork 父 ID、超 8192 前缀、孤儿回退、subagent、防环、增量续算与截断修复） |
+| `test/display-tree.test.mjs` | 显示树纯函数单测（11 项：树构造、detached、折叠、手动排序、编号只算渲染行、4000 会话压测） |
 | `test/fingerprint.test.mjs` | 指纹编解码单测（2 项） |
 | `locale/{zh,en}.json` | 插件页标题/描述 |
 | `icon.svg` / `assets/icon-180.png` | 插件页 SVG 图标 / 市场卡片位图 |
@@ -134,7 +135,7 @@ node --test --test-isolation=none   # 单测（本机沙箱；CI 用 node --test
 
 - **v1.2.1（已发布，2026-12-01，patch）**：① 双路径血缘兜底（普通旧 fork 的 `parentSession` 直连 + 缺失时回退前缀，含 origin 判定、隐藏 subagent 过滤、防环）+ ④ README 中英文「DSH 版本 × 能力」矩阵；②fork/handoff 种子判定经调研无 DSH 依据、③排序模式切换本次不做；
 - **v1.2.2（已发布，2026-12-01，patch）**：指纹缓存截断修复（活会话增长增量补算哈希、磁盘截断条目自动重读、过期判定改看哈希覆盖长度）、编号只统计当前渲染行、未分组支持；
-- **v1.2.3（下一步，patch）**：大日志与工程化——冷会话增量扫描、client 纯函数抽取 + 单测/压测、冲突/共存矩阵文档化（建议先做纯函数抽取，为显示算法建立回归保护）；
+- **v1.2.3（已发布，2026-12-01，patch）**：client 显示算法纯函数抽取 + 单测/压测（`test/display-tree.test.mjs`，11 项）、README 冲突/共存矩阵；①冷会话增量扫描调研后不做（DSH `observeSession` 已按 stat revision 缓存冷日志、无偏移读取接口）；
 - **v1.2.4（保留排期，patch）**：视觉与状态——圆角肘形连接线（可选）、父行扇出徽标 `⑂N`、折叠父行后代状态上浮（先调研 client 状态源）；
 - **v1.3.0：暂缓、先不做**（手动指定父级 + 定位跳转，等真实反馈再议）；
 - 持续项：Demo GIF 进 README、提交 dshbase / dshmarket.com 等目录、README「为什么普通 fork 只有我们能识别」对比段、发版后更新 awesome 条目 tarball；
