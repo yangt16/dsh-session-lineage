@@ -9,7 +9,7 @@
 DSH（DeepSeek Harness）侧栏插件：把**分叉出来的会话**按推断出的父子关系缩进成树，可折叠、可排序、显示层级编号。**只改显示**，不写会话数据、不搬会话、不改工作区归属。
 
 - 仓库：https://github.com/yangt16/dsh-session-lineage
-- npm：`dsh-session-lineage`（npm 最新 1.1.2；仓库已实现 1.2.0，待发布，MIT）
+- npm：`dsh-session-lineage`（npm 最新 1.2.0，MIT；市场目录已收录）
 - 市场收录：**已合并**（awesome-dsh-plugin PR #20019，由维护者 `fkysly` 于 2026-11-30 16:34 UTC 合并进 `main`，merge commit `5a86a8f`；条目 `data/plugins/yangt16__dsh-session-lineage.yml`，`category: session`，tarball 指向 v1.2.0）
 - 本地开发目录：`D:\dsh插件开发\dsh-session-lineage`
 - DSH 版本基线：desktop `0.2.2-rc.5`（`engines.dsh: >=0.2.2-rc.1 <0.3.0`）
@@ -41,7 +41,7 @@ DSH（DeepSeek Harness）侧栏插件：把**分叉出来的会话**按推断出
 | `locale/{zh,en}.json` | 插件页标题/描述 |
 | `icon.svg` / `assets/icon-180.png` | 插件页 SVG 图标 / 市场卡片位图 |
 | `screenshots.json` | 市场详情页截图声明 |
-| `docs/ROADMAP.md` | 版本规划（v1.0.2–v1.2.0 均已发布；后续 v1.2.1–v1.3.0 排期与实施说明见文档内） |
+| `docs/ROADMAP.md` | 版本规划（v1.0.2–v1.2.0 均已发布；后续 v1.2.1–v1.2.3 排期、v1.3.0 暂缓，见文档内） |
 | `docs/HANDOVER.md` | 本文 |
 | `.github/workflows/ci.yml` | push/PR：语法检查 + 单测 |
 | `.github/workflows/publish.yml` | 推 `v*` tag：单测 → npm 发布（Trusted Publisher/OIDC）→ 自动建 GitHub Release 并上传 tarball |

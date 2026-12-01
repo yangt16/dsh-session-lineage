@@ -279,7 +279,7 @@ function effectiveParents(entry) {
 - 打 tag 后由 `publish.yml` 自动发布 npm + 自动建 Release/tarball；
 - 可选：把 awesome 条目的 `tarball:` 更新到 v1.2.0（或保留，市场卡片会读 npm 最新版）。
 
-**当前状态（2026-11-30）**：版本号、CHANGELOG、README 使用说明都已就绪；**未打 tag、未发布**，README 安装命令仍指向 1.1.2，发布时再改。
+**当前状态（2026-11-30）**：v1.2.0 已发布（npm `latest` = 1.2.0、GitHub Release v1.2.0 + tarball、awesome 条目 tarball 已更新到 v1.2.0）。
 
 ### 9. 工作量估计
 
