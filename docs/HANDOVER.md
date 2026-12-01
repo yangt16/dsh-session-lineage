@@ -4,7 +4,7 @@
 >
 > **最后更新：2026-12-01**。旧版已归档：[docs/HANDOVER-2026-11-30.md](HANDOVER-2026-11-30.md)（已完成，仅历史参考）。
 >
-> **基线：v1.2.0**（npm `latest` = 1.2.0；GitHub tag/Release `v1.2.0` + tarball；awesome-dsh-plugin 市场已收录）。
+> **基线：v1.2.1**（npm `latest` = 1.2.1；GitHub tag/Release `v1.2.1` + tarball；awesome-dsh-plugin 市场已收录）。
 
 ## 0. 新窗口起步（给新会话的 agent）
 
@@ -17,12 +17,12 @@
 DSH（DeepSeek Harness）侧栏插件：把**分叉出来的会话**按推断出的父子关系缩进成树，可折叠、可排序、显示层级编号、可单会话提升/恢复。**只改显示**，不写会话数据、不搬会话、不改工作区归属。
 
 - 仓库：https://github.com/yangt16/dsh-session-lineage
-- npm：`dsh-session-lineage`（最新 **1.2.0**，MIT）
+- npm：`dsh-session-lineage`（最新 **1.2.1**，MIT）
 - 市场收录：**已合并**（awesome-dsh-plugin PR #20019，维护者 `fkysly` 于 2026-11-30 16:34 UTC 合并，merge commit `5a86a8f`；官方目录 `awesome-dsh-plugin.com/plugins.json` 已包含本插件，`category: session`）
 - 本地开发目录：`D:\dsh插件开发\dsh-session-lineage`
 - DSH 版本基线：desktop `0.2.2-rc.5`（`engines.dsh: >=0.2.2-rc.1 <0.3.0`）
 
-## 2. 当前功能（v1.2.0 已发布 + v1.2.1 待发版）
+## 2. 当前功能（v1.2.1）
 
 - **推断父子**：新版普通分叉不写父级字段，比较会话日志开头的继承前缀（`isSeeded` + `inheritedEventCount` + 累计 FNV-1a 哈希）；老版本建的 fork 若带 `parentSession`，v1.2.1 起直接采用该父 ID（父级不可用时回退前缀推断）。原生 subagent 行（`origin:'subagent'`）由 DSH 侧栏隐藏，不参与谱系、也不占层级编号；任何入口（工具栏分叉 / Ctrl+Alt+F / dsh-synapse 分支）都能识别；
 - **显示**：父在前、子树连续；同级默认按创建时间；CSS `order` 重排（不搬 DOM）、`--dsl-indent` 缩进、每层导轨；
@@ -129,7 +129,7 @@ node --test --test-isolation=none   # 单测（本机沙箱；CI 用 node --test
 
 ## 10. 待办（详见 docs/ROADMAP.md）
 
-- **v1.2.1（代码已完成，待发版，patch）**：① 双路径血缘兜底（已实现：普通旧 fork 的 `parentSession` 直连 + 缺失时回退前缀，含 origin 判定、隐藏 subagent 过滤、防环）+ ④ README 中英文「DSH 版本 × 能力」矩阵（已实现）；②fork/handoff 种子判定经调研无 DSH 依据、③排序模式切换本次不做；
+- **v1.2.1（已发布，2026-12-01，patch）**：① 双路径血缘兜底（普通旧 fork 的 `parentSession` 直连 + 缺失时回退前缀，含 origin 判定、隐藏 subagent 过滤、防环）+ ④ README 中英文「DSH 版本 × 能力」矩阵；②fork/handoff 种子判定经调研无 DSH 依据、③排序模式切换本次不做；
 - **v1.2.2（保留排期，patch）**：视觉与状态——圆角肘形连接线（可选）、父行扇出徽标 `⑂N`、折叠父行后代状态上浮（先调研 client 状态源）；
 - **v1.2.3（patch）**：大日志与工程化——冷会话增量扫描、client 纯函数抽取 + 单测/压测、冲突/共存矩阵文档化；
 - **v1.3.0：暂缓、先不做**（手动指定父级 + 定位跳转，等真实反馈再议）；

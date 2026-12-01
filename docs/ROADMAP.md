@@ -294,7 +294,7 @@ function effectiveParents(entry) {
 
 | 版本 | 目标 | 内容 | 主要借鉴来源 | 估算 |
 |---|---|---|---|---|
-| **v1.2.1** | 血缘正确性与一致性（小更新） | ①**双路径血缘兜底**（**已实现**）：普通旧 fork 的 `parentSession` header 直接采用，失效时回退继承前缀（覆盖老 DSH 建的 fork、前缀超过 8192 事件的会话）；附带 origin 判定、隐藏 subagent 成员过滤、防环；②fork/handoff 种子判定（**不做**：调研确认 DSH 无 handoff 种子概念，`buildForkSeed` 必带 `inherited:true`，当前格式下该规则恒真）；③排序模式切换（**本次不做**，保留 backlog）；④README「DSH 版本 × 能力」矩阵（**已实现**，中英文） | session-timeline | 已完成（①④） |
+| **v1.2.1** | 血缘正确性与一致性（小更新） | ①**双路径血缘兜底**（**已发布**）：普通旧 fork 的 `parentSession` header 直接采用，失效时回退继承前缀（覆盖老 DSH 建的 fork、前缀超过 8192 事件的会话）；附带 origin 判定、隐藏 subagent 成员过滤、防环；②fork/handoff 种子判定（**不做**：调研确认 DSH 无 handoff 种子概念，`buildForkSeed` 必带 `inherited:true`，当前格式下该规则恒真）；③排序模式切换（**本次不做**，保留 backlog）；④README「DSH 版本 × 能力」矩阵（**已发布**，中英文） | session-timeline | 已发布（①④，2026-12-01） |
 | **v1.2.2** | 视觉与状态（小更新） | ①圆角肘形连接线（可选，默认保留现导轨）；②父行**扇出徽标 `⑂N`** / 运行状态点（先调研 client 状态源，拿不到就只做静态扇出数）；③折叠父行的**后代状态上浮**（依赖状态源） | fork-tree、branch-workspace-folders、agent-tree | 1–2 天（含半天状态源调研） |
 | **v1.2.3** | 大日志与工程化（小更新） | ①冷会话**增量扫描**（stat mtime/尺寸，只解码新增事件）；②client 纯函数抽取 + 单测/压测（树构造、`displayParents`、编号）；③冲突/共存矩阵文档化 | session-timeline、branch-workspace-folders | 1.5–2 天 |
 | **v1.3.0** | 手动调整显示树（**暂缓，先不做**） | ①**手动指定父级**（显示层，可挂到任意会话下/根下，是 v1.2 `detached` 的通用化）；②「定位 / 跳到最近活动轮次」菜单项。两项先留在 backlog，等真实反馈（推断歧义、用户主动要求手动挂载）再启动 | session-timeline（手工连线）、conversation-map | 暂不估 |
@@ -303,7 +303,7 @@ function effectiveParents(entry) {
 
 ### 优先级说明
 
-- **v1.2.1（①④）已完成待发版**：范围收敛为「双路径血缘兜底 + README 版本能力矩阵」；②经调研无 DSH 依据、③本次不做，二者移出本版；按版本策略走 patch；
+- **v1.2.1（①④）已发布（2026-12-01）**：范围收敛为「双路径血缘兜底 + README 版本能力矩阵」；②经调研无 DSH 依据、③本次不做，二者移出本版；按版本策略走 patch；
 - **v1.2.2 依赖状态源**：先调研 client 侧是否有公开的 session 运行状态；没有就降级为「静态扇出数字」，不做假状态点；
 - **v1.2.3 可穿插**：工程化不阻塞功能发布，可与 v1.2.2 并行；仍是 patch；
 - **v1.3.0 暂缓（先不做）**：手动指定父级属于交互大项，但与核心场景（自动推断 + 侧栏树）关系不大、收益不确定；等真实反馈再启动。如届时启动，按版本策略升 minor（`v1.3.0`），并需定义 `state.mounts` 与 `state.detached` 的优先级；
@@ -330,3 +330,4 @@ function effectiveParents(entry) {
 | v1.1.0（层级编号） | 2026-11-29 | 已实现并发布 v1.1.0（层级编号 + 显示开关，默认显示） |
 | v1.1.1 / v1.1.2 | 2026-11-29 | 发布链路验证：npm Trusted Publisher（OIDC）自动发布 + tag 触发自动建 GitHub Release/传 tarball，均已实测通过 |
 | v1.2.0 | 2026-11-30 | 已实现并发布（npm latest=1.2.0；单测 14 项通过，手动显示树经用户确认） |
+| v1.2.1 | 2026-12-01 | 已实现并发布（双路径兜底 + 隐藏 subagent 过滤 + 防环 + README 兼容矩阵；单测 20 项通过；npm latest=1.2.1、GitHub Release 带 tarball） |

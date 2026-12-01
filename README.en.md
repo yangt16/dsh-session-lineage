@@ -79,4 +79,4 @@ Disable or uninstall the plugin and refresh the page: the sidebar returns to nat
 
 ## Update plan
 
-See [docs/ROADMAP.md](docs/ROADMAP.md). Released: v1.0.2, v1.0.3, v1.1.x, v1.2.0 (2026-11-30). Next: v1.2.1 — dual-path lineage (old-fork `parentSession` plus prefix fallback) and the DSH version/capability matrix above; the previously planned fork/handoff heuristic had no basis in DSH and the ordering-mode switch is not part of this release. Then v1.2.2 visuals/status and v1.2.3 large logs & engineering. v1.3.0 (arbitrary manual parent override) is deferred until there is real feedback.
+See [docs/ROADMAP.md](docs/ROADMAP.md). Released: v1.0.2, v1.0.3, v1.1.x, v1.2.0 (2026-11-30), v1.2.1 (2026-12-01 — dual-path lineage: old-fork `parentSession` with prefix fallback, plus the DSH version/capability matrix above). The previously planned fork/handoff heuristic had no basis in DSH and the ordering-mode switch is not part of this release. Next: v1.2.2 visuals/status and v1.2.3 large logs & engineering. v1.3.0 (arbitrary manual parent override) is deferred until there is real feedback.
